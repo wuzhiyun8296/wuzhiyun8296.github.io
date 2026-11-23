@@ -1,7 +1,7 @@
 {
-  "version": "20261121-153433",
+  "version": "20261123-125620",
   "count": 67,
-  "totalBytes": 1292293,
+  "totalBytes": 1304265,
   "files": [
     {
       "path": "admin.html",
@@ -55,8 +55,8 @@
     },
     {
       "path": "plugin/characters.html",
-      "size": 16845,
-      "sha256": "c44e078ff1231b2e2e737382c3bc95611140f1bef17704552f58adcb3fb51aa6"
+      "size": 25920,
+      "sha256": "4a987d8c024c261f6f24e8d48dd3ce1c5be98de291b70e80311e8099cbda2f7b"
     },
     {
       "path": "plugin/dashboard.html",
@@ -190,8 +190,8 @@
     },
     {
       "path": "version.json",
-      "size": 122,
-      "sha256": "2edba01a62e55d4728ea584efb9757004d2917b197fc513d7779af42e342040b"
+      "size": 110,
+      "sha256": "5393e334bccd97a8ceeda9a3163ed9cfc5d61296c4387be4fc6a1bf5b068ebc7"
     },
     {
       "path": "website/.vitepress/config.mjs",
@@ -235,8 +235,8 @@
     },
     {
       "path": "website/docs/characters.md",
-      "size": 2403,
-      "sha256": "ce6bcfc0a61be8ca41366d1ff540f13f911b82a62e035c97632812cc1864e5ca"
+      "size": 5324,
+      "sha256": "283007a202e2a0fa48c046c37e0a32c817d91b28540e724fa26b80f2ff6538b9"
     },
     {
       "path": "website/docs/components/NavCards.vue",
@@ -310,8 +310,8 @@
     },
     {
       "path": "website/docs/public/site-notice.json",
-      "size": 159,
-      "sha256": "44fa34d9e5d44bccd81f8d7f5988885e6b5b36572d1ba2c36392277c11439279"
+      "size": 147,
+      "sha256": "373ff6256b0b6926eea1440ded35dcdad157985ea2b077e933a7c6f145409b68"
     },
     {
       "path": "website/docs/tech-tree.md",

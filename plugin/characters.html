@@ -110,6 +110,46 @@
       .data-item + div button, .panel-inner > div:last-child button { width: 100%; }
       textarea { min-height: 90px; }
     }
+
+    /* ---------- 🕸️ 角色雷达图 ---------- */
+    .radar-editor { flex-basis: 100%; background: #1e1e1e; border: 1px solid #333; border-radius: 8px; padding: 14px; }
+    .radar-editor-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+    .radar-editor-head b { color: #fff; font-size: 13px; }
+    .radar-editor-head .hint { color: #777; font-size: 12px; font-weight: normal; }
+    .radar-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .radar-actions button { padding: 6px 12px; font-size: 12px; }
+
+    .radar-body { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
+    .radar-rows { flex: 1 1 320px; min-width: 260px; display: flex; flex-direction: column; gap: 8px; }
+    .radar-row { display: flex; align-items: center; gap: 8px; }
+    .radar-row input[type="text"] {
+      width: 76px; flex: 0 0 76px; background: #252526; border: 1px solid #444;
+      color: #eee; padding: 6px 8px; border-radius: 5px; font-size: 12.5px; outline: none;
+    }
+    .radar-row input[type="text"]:focus { border-color: #0e639c; }
+    .radar-row input[type="range"] { flex: 1; min-width: 90px; accent-color: #0e639c; height: 4px; }
+    .radar-row input[type="number"] {
+      width: 62px; flex: 0 0 62px; background: #252526; border: 1px solid #444;
+      color: #7fc4ee; padding: 6px 6px; border-radius: 5px; font-size: 12.5px;
+      text-align: center; outline: none; font-weight: bold;
+    }
+    .radar-row input[type="number"]:focus { border-color: #0e639c; }
+    .radar-row .dim-del {
+      background: transparent; color: #8a8a8a; padding: 4px 7px; font-size: 13px; border-radius: 5px;
+    }
+    .radar-row .dim-del:hover { background: rgba(168,38,38,.25); color: #ff8a8a; }
+
+    .radar-preview { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .radar-preview .cap { font-size: 11.5px; color: #777; }
+
+    .item-radar { flex: 0 0 auto; margin: 0 14px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .item-radar .cap { font-size: 10.5px; color: #666; }
+
+    @media (max-width: 760px) {
+      .radar-body { flex-direction: column-reverse; }
+      .radar-preview { align-self: center; }
+      .item-radar { margin: 0; align-self: center; }
+    }
 </style>
 </head>
 <body>
@@ -155,6 +195,38 @@
         </div>
 
         <div class="form-group" style="flex-basis: 100%;"><label>人物简介</label><textarea v-model="charForm.description" rows="3" placeholder="性格、背景、能力..."></textarea></div>
+
+        <!-- 🕸️ 能力雷达 -->
+        <div class="radar-editor">
+          <div class="radar-editor-head">
+            <b>🕸️ 能力雷达 <span class="hint">（0–10，可以填小数；维度名也能改）</span></b>
+            <div class="radar-actions">
+              <button class="secondary" @click="addDim">＋ 加维度</button>
+              <button class="secondary" @click="resetRadar">↺ 恢复默认</button>
+            </div>
+          </div>
+
+          <div class="radar-body">
+            <div class="radar-rows">
+              <div class="radar-row" v-for="(row, i) in charForm.radar" :key="i">
+                <input type="text" v-model="row.name" maxlength="6" title="维度名，最多 6 个字" />
+                <input type="range" min="0" max="10" step="0.1" :value="row.value"
+                       @input="setDimValue(row, $event.target.value)" />
+                <input type="number" min="0" max="10" step="0.1" :value="row.value"
+                       @input="setDimValue(row, $event.target.value)" />
+                <button class="dim-del" @click="removeDim(i)" title="删掉这个维度">✕</button>
+              </div>
+              <div style="font-size:11.5px; color:#777; margin-top:2px;" v-if="charForm.radar.length < 3">
+                至少要有 3 个维度才能画雷达
+              </div>
+            </div>
+
+            <div class="radar-preview">
+              <radar-chart :dims="charForm.radar" :size="200" />
+              <div class="cap">实时预览</div>
+            </div>
+          </div>
+        </div>
         
         <div style="flex-basis: 100%; display: flex; gap: 10px; justify-content: flex-end;">
           <button class="secondary" v-if="isEditingChar" @click="cancelEditChar">取消</button>
@@ -177,6 +249,11 @@
               <p style="font-size:13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ char.description }}</p>
             </div>
           </div>
+          <div class="item-radar">
+            <radar-chart :dims="dimsOf(char)" :size="150" />
+            <div class="cap">能力雷达</div>
+          </div>
+
           <div class="item-actions">
             <button class="secondary" @click="editChar(index)">✏️</button>
             <button class="danger" @click="confirmDelete(index)">🗑️</button>
@@ -209,13 +286,122 @@
       ? 'http://localhost:3001/api'
       : location.origin + '/api';
 
-    createApp({
+    // 🕸️ 雷达图组件：纯 SVG 自绘，不依赖任何图表库
+    const RadarChart = {
+      props: {
+        dims: { type: Array, default: () => [] },
+        size: { type: Number, default: 180 },
+        color: { type: String, default: '#0e639c' }
+      },
+      computed: {
+        list() {
+          const arr = Array.isArray(this.dims) ? this.dims : [];
+          return arr.length >= 3 ? arr : [{ name: '力量', value: 5 }, { name: '敏捷', value: 5 }, { name: '体质', value: 5 }];
+        },
+        n() { return this.list.length; },
+        c() { return this.size / 2; },
+        r() { return Math.max(20, this.size / 2 - 34); },
+        rings() {
+          return [2, 4, 6, 8, 10].map((v) => this.polygonAt(v));
+        },
+        axes() {
+          return this.list.map((_, i) => {
+            const p = this.pt(i, 10);
+            return { x1: this.c, y1: this.c, x2: p[0], y2: p[1] };
+          });
+        },
+        dataPoly() {
+          return this.list.map((d, i) => this.pt(i, d.value).join(',')).join(' ');
+        },
+        dots() {
+          return this.list.map((d, i) => {
+            const p = this.pt(i, d.value);
+            return { cx: p[0], cy: p[1] };
+          });
+        },
+        labels() {
+          return this.list.map((d, i) => {
+            const a = this.angle(i);
+            const rr = this.r + 15;
+            return {
+              x: this.c + rr * Math.cos(a),
+              y: this.c + rr * Math.sin(a) + 3.5,
+              text: d.name || ''
+            };
+          });
+        }
+      },
+      methods: {
+        angle(i) { return -Math.PI / 2 + i * 2 * Math.PI / this.n; },
+        pt(i, v) {
+          const val = Math.max(0, Math.min(10, Number(v) || 0));
+          const rr = this.r * val / 10;
+          const a = this.angle(i);
+          return [this.c + rr * Math.cos(a), this.c + rr * Math.sin(a)];
+        },
+        polygonAt(v) {
+          const out = [];
+          for (let i = 0; i < this.n; i++) out.push(this.pt(i, v).join(','));
+          return out.join(' ');
+        }
+      },
+      template: `
+        <svg :width="size" :height="size" :viewBox="'0 0 ' + size + ' ' + size" style="display:block">
+          <polygon v-for="(ring, i) in rings" :key="'r' + i" :points="ring"
+                   fill="none" stroke="#333" stroke-width="1" />
+          <line v-for="(ax, i) in axes" :key="'a' + i"
+                :x1="ax.x1" :y1="ax.y1" :x2="ax.x2" :y2="ax.y2" stroke="#2f2f2f" stroke-width="1" />
+          <polygon :points="dataPoly" :fill="color" fill-opacity="0.28" :stroke="color" stroke-width="1.6" />
+          <circle v-for="(d, i) in dots" :key="'d' + i" :cx="d.cx" :cy="d.cy" r="2.6" :fill="color" />
+          <text v-for="(l, i) in labels" :key="'l' + i" :x="l.x" :y="l.y"
+                text-anchor="middle" font-size="10.5" fill="#9aa1ab" font-family="Microsoft YaHei, sans-serif">{{ l.text }}</text>
+        </svg>
+      `
+    };
+
+    const AppOptions = {
       setup() {
         const characterData = ref([]); 
         
+        // 🕸️ 雷达维度：默认 6 项，0-10 任意数字（支持小数）
+        const DEFAULT_RADAR = () => ([
+          { name: '力量', value: 5 },
+          { name: '敏捷', value: 5 },
+          { name: '体质', value: 5 },
+          { name: '智力', value: 5 },
+          { name: '意志', value: 5 },
+          { name: '魅力', value: 5 }
+        ]);
+        const clampDim = (v) => {
+          const n = Number(v);
+          if (!isFinite(n)) return 5;
+          // 只做范围限制，不强行四舍五入：0–10 之间填多少就是多少（保留两位小数）
+          return Math.max(0, Math.min(10, Math.round(n * 100) / 100));
+        };
+        const normalizeRadar = (r) => {
+          const arr = Array.isArray(r) ? r.filter((x) => x && typeof x === 'object') : [];
+          if (arr.length < 3) return DEFAULT_RADAR();
+          return arr.slice(0, 12).map((x) => ({
+            name: String(x.name == null ? '' : x.name).slice(0, 6) || '属性',
+            value: clampDim(x.value)
+          }));
+        };
+        const dimsOf = (c) => normalizeRadar(c && c.radar);
+        const addDim = () => {
+          if (charForm.value.radar.length >= 12) return showToast('最多 12 个维度', true);
+          charForm.value.radar.push({ name: '新属性', value: 5 });
+        };
+        const removeDim = (i) => {
+          if (charForm.value.radar.length <= 3) return showToast('至少保留 3 个维度', true);
+          charForm.value.radar.splice(i, 1);
+        };
+        const resetRadar = () => { charForm.value.radar = DEFAULT_RADAR(); };
+        const setDimValue = (row, v) => { row.value = clampDim(v); };
+
         const getEmptyForm = () => ({
           name: '', title: '', faction: '', description: '', image: '', 
-          status: 'alive', deathChapter: '' 
+          status: 'alive', deathChapter: '',
+          radar: DEFAULT_RADAR()
         });
         
         const charForm = ref(getEmptyForm());
@@ -231,7 +417,8 @@
             characterData.value = data.map(c => ({
               ...c,
               status: c.status || 'alive',
-              deathChapter: c.deathChapter || ''
+              deathChapter: c.deathChapter || '',
+              radar: normalizeRadar(c.radar)
             }));
           } catch(e) { showToast('读取人物失败', true); }
         };
@@ -254,7 +441,7 @@
           if (!charForm.value.name) return showToast('姓名不能为空', true); 
           if (charForm.value.status === 'alive') charForm.value.deathChapter = '';
           
-          characterData.value.push({ ...charForm.value }); 
+          characterData.value.push({ ...charForm.value, radar: charForm.value.radar.map((d) => ({ ...d })) }); 
           charForm.value = getEmptyForm(); 
           showToast('已添加'); 
         };
@@ -262,12 +449,12 @@
         const editChar = (i) => { 
           isEditingChar.value = true; 
           editCharIndex.value = i; 
-          charForm.value = { ...characterData.value[i] }; 
+          charForm.value = { ...characterData.value[i], radar: normalizeRadar(characterData.value[i].radar).map((d) => ({ ...d })) }; 
         };
         
         const updateChar = () => { 
           if (charForm.value.status === 'alive') charForm.value.deathChapter = '';
-          characterData.value[editCharIndex.value] = { ...charForm.value }; 
+          characterData.value[editCharIndex.value] = { ...charForm.value, radar: charForm.value.radar.map((d) => ({ ...d })) }; 
           cancelEditChar(); 
           showToast('已修改'); 
         };
@@ -311,9 +498,13 @@
 
         onMounted(fetchCharacters);
 
-        return { characterData, charForm, isEditingChar, uploading, handleFileUpload, addChar, editChar, updateChar, confirmDelete, cancelEditChar, saveCharacters, modal };
+        return { characterData, charForm, isEditingChar, uploading, dimsOf, addDim, removeDim, resetRadar, setDimValue, handleFileUpload, addChar, editChar, updateChar, confirmDelete, cancelEditChar, saveCharacters, modal };
       }
-    }).mount('#app');
+    };
+
+    const app = createApp(AppOptions);
+    app.component('radar-chart', RadarChart);
+    app.mount('#app');
   </script>
 </body>
 </html>
