@@ -90,5 +90,10 @@
         "children": []
       }
     ]
+  },
+  {
+    "title": "推理辅助",
+    "type": "folder",
+    "children": []
   }
 ]

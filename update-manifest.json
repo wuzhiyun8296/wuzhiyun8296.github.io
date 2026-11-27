@@ -1,7 +1,7 @@
 {
-  "version": "20261123-125635",
-  "count": 67,
-  "totalBytes": 1304265,
+  "version": "20261127-220507",
+  "count": 69,
+  "totalBytes": 1366663,
   "files": [
     {
       "path": "admin.html",
@@ -62,6 +62,11 @@
       "path": "plugin/dashboard.html",
       "size": 40490,
       "sha256": "a76fb8dd75c804211db3d0fa54ea4fd78e5b8af6d88a04c8b5566e4b7169e28d"
+    },
+    {
+      "path": "plugin/deduction.html",
+      "size": 49538,
+      "sha256": "6a2c112b349498e1bbbc2c7cf1610deb1900a6df8916364f0bebabb218014f05"
     },
     {
       "path": "plugin/epoch-map.html",
@@ -170,8 +175,8 @@
     },
     {
       "path": "server.js",
-      "size": 247884,
-      "sha256": "a8fe14406b2878ef86e0fde4691eea164a91cb1cc17dfa943cea880bcbf27305"
+      "size": 249686,
+      "sha256": "4acce371a976657a696db5935d125cc2f39a34c717701245405d03355c6d3640"
     },
     {
       "path": "start.bat",
@@ -191,7 +196,7 @@
     {
       "path": "version.json",
       "size": 110,
-      "sha256": "f23f99ab5c556fc307d4ec896017b89d035c0106581b9e744b0464300aa99f0b"
+      "sha256": "3ba857cc76cb4b5c20dd6454b8609abcd4e81e8148dce4c168721da19a8c47cc"
     },
     {
       "path": "website/.vitepress/config.mjs",
@@ -240,8 +245,8 @@
     },
     {
       "path": "website/docs/components/NavCards.vue",
-      "size": 3253,
-      "sha256": "d223f7316dd8cad39728c1e169e836f1585ffb16dabeaaeb680d4c2b5ca5d031"
+      "size": 3538,
+      "sha256": "267026dd8b2a82855baa41a98e20e9ffa309f47b0089cf8b9dd01236839de31f"
     },
     {
       "path": "website/docs/components/TechBoard.vue",
@@ -267,6 +272,11 @@
       "path": "website/docs/components/WorldTreeRender.vue",
       "size": 1482,
       "sha256": "0fb705afbce3065fedbd4c38565fa4c5d08c513a9d35717c098d330cfe2032c3"
+    },
+    {
+      "path": "website/docs/deduction.md",
+      "size": 10773,
+      "sha256": "dfe58080cd29570172446ccf5fbf6d23b47f7668b2859dec140f556a8e98be7e"
     },
     {
       "path": "website/docs/epoch-map.md",
@@ -311,7 +321,7 @@
     {
       "path": "website/docs/public/site-notice.json",
       "size": 147,
-      "sha256": "4064e8625579377f4946cef910f0e56505a112b4bd191f34d756c7fbc8020db6"
+      "sha256": "bffcc9c31dd8d124e19b48cb464fec2d7193309a0531c036afcdcc8e8a15832f"
     },
     {
       "path": "website/docs/tech-tree.md",

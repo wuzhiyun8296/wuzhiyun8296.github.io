@@ -1,0 +1,899 @@
+<!-- 文件路径: plugin/deduction.html -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="mobile" content="ready">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>推理设局台</title>
+  <script src="/libs/vue/vue.global.prod.js"></script>
+  <style>
+    * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: #3c3c3c transparent; }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-thumb { background: #3c3c3c; border-radius: 8px; border: 2px solid transparent; background-clip: content-box; }
+    body { margin: 0; background: #1e1e1e; color: #ccc; font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; padding: 18px 26px 60px; }
+    .wrap { max-width: 1400px; margin: 0 auto; }
+
+    header { margin-bottom: 14px; }
+    h2 { color: #fff; margin: 0 0 4px; font-size: 20px; display: flex; align-items: center; gap: 8px; }
+    .sub { color: #777; font-size: 12.5px; }
+    .case-bar { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
+    .case-bar select { background: #252526; border: 1px solid #444; color: #fff; padding: 8px 10px; border-radius: 6px; font-size: 13px; min-width: 180px; }
+
+    button { background: #0e639c; color: #fff; border: none; padding: 8px 14px; border-radius: 6px; font-size: 13px; cursor: pointer; font-weight: bold; transition: background .15s; }
+    button:hover { background: #1177bb; }
+    button.secondary { background: #3a3a3d; }
+    button.secondary:hover { background: #4a4a4e; }
+    button.danger { background: #a82626; }
+    button.danger:hover { background: #c92a2a; }
+    button.success { background: #2ea043; }
+    button.success:hover { background: #3fb950; }
+    button.mini { padding: 4px 10px; font-size: 12px; background: #2f3a44; }
+    button.mini:hover { background: #3b4a57; }
+
+    .grid { display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 14px; align-items: start; }
+    @media (max-width: 1100px) { .grid { grid-template-columns: 1fr; } }
+
+    .panel { background: #252526; border: 1px solid #333; border-radius: 10px; padding: 14px; }
+    .panel.wide { margin-top: 14px; }
+    .ph { color: #fff; font-size: 14px; font-weight: bold; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .ph .hint { color: #777; font-size: 11.5px; font-weight: normal; }
+
+    /* ---------- 真相板 ---------- */
+    .tier-group { margin-bottom: 12px; }
+    .tier-head { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #b9b9b9; margin-bottom: 6px; }
+    .tier-head .cnt { color: #666; font-size: 11px; }
+    .node { background: #1e1e1e; border: 1px solid #333; border-left: 3px solid #444; border-radius: 7px; padding: 8px; margin-bottom: 6px; position: relative; }
+    .node.sel { border-color: #0e639c; }
+    .node input.nl { background: transparent; border: none; color: #fff; font-size: 13px; font-weight: bold; width: 100%; outline: none; padding: 2px 0; }
+    .node textarea { background: transparent; border: none; color: #999; font-size: 12px; width: 100%; resize: vertical; outline: none; font-family: inherit; padding: 2px 0; min-height: 20px; }
+    .node .ch { background: transparent; border: none; color: #6b7f8f; font-size: 11px; width: 100%; outline: none; padding: 0; }
+    .node .x { position: absolute; right: 4px; top: 4px; background: transparent; color: #555; padding: 2px 6px; font-size: 12px; }
+    .node .x:hover { color: #ff8a8a; background: transparent; }
+
+    .tier-surface { border-left-color: #5a7d99; }
+    .tier-clue { border-left-color: #d29922; }
+    .tier-redherring { border-left-color: #8b5cf6; }
+    .tier-truth { border-left-color: #2ea043; }
+    .tier-core { border-left-color: #ef232a; }
+
+    /* ---------- 推理链 ---------- */
+    .link { background: #1e1e1e; border: 1px solid #333; border-radius: 7px; padding: 8px 10px; margin-bottom: 8px; }
+    .froms { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
+    .chip { padding: 3px 8px; border-radius: 20px; font-size: 11.5px; border: 1px solid #333; color: #888; cursor: pointer; user-select: none; }
+    .chip.on { background: rgba(14,99,156,.22); border-color: #0e639c; color: #9fd2f5; }
+    .link-row { display: flex; align-items: center; gap: 8px; }
+    .link-row .arrow { color: #d29922; font-weight: bold; }
+    .link-row select { flex: 1; background: #252526; border: 1px solid #444; color: #cfe6f7; padding: 5px 7px; border-radius: 5px; font-size: 12px; }
+    .link .x { background: transparent; color: #555; padding: 2px 6px; font-size: 12px; }
+    .link .x:hover { color: #ff8a8a; background: transparent; }
+
+    /* ---------- 推演 ---------- */
+    .stat-line { display: flex; justify-content: space-between; font-size: 12.5px; padding: 6px 0; border-bottom: 1px dashed #2e2e2e; }
+    .stat-line b { color: #fff; }
+    .bar { height: 6px; background: #1a1a1a; border-radius: 4px; overflow: hidden; margin: 5px 0 10px; }
+    .bar i { display: block; height: 100%; background: linear-gradient(90deg, #0e639c, #2ea043); }
+    .derived { background: rgba(46,160,67,.1); border: 1px solid rgba(46,160,67,.35); border-radius: 7px; padding: 8px 10px; margin-top: 8px; font-size: 12.5px; color: #9be3ad; }
+    .missing { background: rgba(210,153,34,.1); border: 1px solid rgba(210,153,34,.35); border-radius: 7px; padding: 8px 10px; margin-top: 8px; font-size: 12.5px; color: #e3c98d; }
+    .blocked { background: rgba(239,35,42,.09); border: 1px solid rgba(239,35,42,.35); border-radius: 7px; padding: 8px 10px; margin-top: 8px; font-size: 12.5px; color: #ff9d9d; }
+    .muted { color: #777; font-size: 12px; }
+
+    /* ---------- 角色 ---------- */
+    .char-card { background: #1e1e1e; border: 1px solid #333; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
+    .char-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+    .char-head input { background: transparent; border: none; color: #fff; font-size: 13.5px; font-weight: bold; outline: none; width: 110px; }
+    .char-head select { background: #252526; border: 1px solid #3a3a3a; color: #9fd2f5; border-radius: 5px; font-size: 11.5px; padding: 3px 6px; }
+    .char-head .x { margin-left: auto; background: transparent; color: #555; padding: 2px 6px; font-size: 12px; }
+    .char-head .x:hover { color: #ff8a8a; background: transparent; }
+    .knows { display: flex; flex-wrap: wrap; gap: 5px; }
+
+    /* ---------- 事件 ---------- */
+    table.ev { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    table.ev th { text-align: left; color: #888; font-weight: normal; padding: 6px 8px; border-bottom: 1px solid #333; }
+    table.ev td { padding: 6px 8px; border-bottom: 1px solid #2a2a2a; vertical-align: top; }
+    table.ev input, table.ev select { background: #1e1e1e; border: 1px solid #3a3a3a; color: #ddd; border-radius: 5px; padding: 5px 7px; font-size: 12px; width: 100%; outline: none; }
+
+    .toast { position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 10px); background: #262a31; border: 1px solid #0e639c; color: #cfe6f7; padding: 10px 18px; border-radius: 9px; font-size: 13px; opacity: 0; transition: .2s; pointer-events: none; z-index: 999; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast.err { border-color: #a82626; color: #ffb4b4; }
+
+    .modal-mask { position: fixed; inset: 0; background: rgba(10,10,10,.65); display: flex; align-items: center; justify-content: center; z-index: 900; }
+    .modal { background: #252526; border: 1px solid #444; border-radius: 12px; padding: 22px; width: 420px; max-width: 92vw; }
+    .modal h3 { margin: 0 0 10px; color: #fff; font-size: 16px; }
+    .modal p { color: #999; font-size: 13px; line-height: 1.7; margin: 0 0 14px; }
+    .modal input { width: 100%; background: #1e1e1e; border: 1px solid #444; color: #fff; padding: 9px 11px; border-radius: 6px; font-size: 13px; outline: none; }
+    .modal .acts { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+
+    @media (max-width: 760px) {
+      body { padding: 12px 12px 50px; }
+      .case-bar select { min-width: 0; flex: 1; }
+      table.ev { font-size: 12px; }
+    }
+  
+    /* ---------- 教程弹窗 ---------- */
+    .modal.help { width: 720px; max-height: 84vh; display: flex; flex-direction: column; }
+    .help-body { overflow-y: auto; padding-right: 6px; }
+    .hs { margin-bottom: 14px; }
+    .hs-t { color: #9fd2f5; font-size: 13.5px; font-weight: bold; margin-bottom: 4px; }
+    .hs-d { color: #a9a9a9; font-size: 12.5px; line-height: 1.9; }
+    .hs-d b { color: #e3c98d; font-weight: bold; }
+    .hs-d i { color: #7fb3d5; font-style: normal; }
+    .hs-d code { background: #1a1a1a; border: 1px solid #333; border-radius: 4px; padding: 1px 5px; font-size: 11.5px; color: #9be3ad; }
+    .modal.help .acts { margin-top: 4px; padding-top: 12px; border-top: 1px solid #333; }
+
+    /* ---------- 🧭 步骤导航 ---------- */
+    .steps {
+      display: flex; gap: 8px; flex-wrap: wrap; align-items: stretch;
+      margin: 12px 0 14px; position: sticky; top: 0; z-index: 30;
+      background: rgba(30,30,30,.92); backdrop-filter: blur(6px);
+      padding: 8px 0; border-bottom: 1px solid #262626;
+    }
+    .step {
+      display: flex; align-items: center; gap: 7px; cursor: pointer;
+      background: #252526; border: 1px solid #333; border-radius: 20px;
+      padding: 6px 12px 6px 8px; font-size: 12px; color: #999; transition: .15s;
+    }
+    .step:hover { border-color: #0e639c; color: #cfe6f7; }
+    .step-n {
+      width: 18px; height: 18px; border-radius: 50%; flex: 0 0 18px;
+      display: flex; align-items: center; justify-content: center;
+      background: #333; color: #bbb; font-size: 11px; font-weight: bold;
+    }
+    .step.done { border-color: rgba(46,160,67,.45); color: #9be3ad; }
+    .step.done .step-n { background: #2ea043; color: #fff; }
+    .step.todo { border-color: rgba(210,153,34,.5); color: #e3c98d; }
+    .step.todo .step-n { background: #d29922; color: #241a05; }
+    .step-x { color: #777; font-size: 11px; }
+    .step.todo .step-x { color: #a98d5a; }
+
+    /* 没填角色知情时，角色区给个呼吸感提醒 */
+    .panel.need-attn { border-color: rgba(210,153,34,.45); box-shadow: 0 0 0 1px rgba(210,153,34,.12) inset; }
+    .attn-tip { color: #d8b45f; font-size: 11.5px; font-weight: normal; margin-left: 6px; }
+
+    /* ---------- 未选择案件时的空状态 ---------- */
+    .blank {
+      margin-top: 18px; padding: 46px 24px; text-align: center;
+      background: #252526; border: 1px dashed #3a3a3a; border-radius: 12px;
+    }
+    .blank-i { font-size: 34px; }
+    .blank-t { color: #fff; font-size: 16px; font-weight: bold; margin-top: 10px; }
+    .blank-s { color: #888; font-size: 12.5px; line-height: 1.9; margin-top: 6px; }
+    .blank-a { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
+</style>
+</head>
+<body>
+  <div id="app">
+    <div class="wrap">
+      <header>
+        <h2>🔍 推理设局台</h2>
+        <div class="sub">先把「真相」写死，再让角色去撞——谁先摸到哪条线索、谁在背后下绊子，一目了然。</div>
+
+        <div class="case-bar">
+          <select v-model="currentId" @change="switchCase">
+            <option value="">（未选择案件）</option>
+            <option v-for="c in data.cases" :key="c.id" :value="c.id">{{ c.title || '未命名案件' }}</option>
+          </select>
+          <button class="secondary" @click="newCase">＋ 新案件</button>
+          <button class="secondary" @click="renameCase">✏️ 改名</button>
+          <button class="danger" @click="delCase">🗑️ 删除</button>
+          <button class="success" @click="save">💾 保存</button>
+          <button class="secondary" @click="showHelp = true">📖 教程</button>
+          <button class="secondary" @click="loadExample">📚 载入示例</button>
+          <span class="muted" v-if="dirty">（有未保存的改动）</span>
+        </div>
+      </header>
+
+      <!-- 没选案件：别显示一堆空面板 -->
+      <div class="blank" v-if="!hasSelection">
+        <div class="blank-i">🔍</div>
+        <div class="blank-t">还没有选择案件</div>
+        <div class="blank-s">先在右上角「＋ 新案件」起一个，或者「📚 载入示例」看看完整的长什么样。</div>
+        <div class="blank-a">
+          <button @click="newCase">＋ 新案件</button>
+          <button class="secondary" @click="loadExample">📚 载入示例</button>
+          <button class="secondary" @click="showHelp = true">📖 看教程</button>
+        </div>
+      </div>
+
+      <div v-else>
+      <!-- 🧭 步骤导航：告诉用户接下来该干嘛，点一下就跳过去 -->
+      <div class="steps">
+        <div class="step" v-for="(s, i) in steps" :key="s.id"
+             :class="{ done: s.done, todo: !s.done && s.key }"
+             @click="gotoSection(s.target)">
+          <span class="step-n">{{ s.done ? '✓' : (i + 1) }}</span>
+          <span class="step-t">{{ s.label }}</span>
+          <span class="step-x" v-if="!s.done && s.hint">{{ s.hint }}</span>
+        </div>
+      </div>
+
+      <div class="grid">
+        <!-- ============ 真相板 ============ -->
+        <section class="panel" id="sec-truth">
+          <div class="ph">🧩 真相板 <span class="hint">自下而上：表象 → 线索 → 真相</span></div>
+          <div class="muted" style="margin-bottom:10px;">
+            底层逻辑：
+            <input v-model="cur.premise" @input="dirty = true"
+                   placeholder="一句话写清这世界是怎么运转的，比如「渡口每年失踪一人，是为了喂河里的东西」"
+                   style="width:100%; margin-top:6px; background:#1e1e1e; border:1px solid #3a3a3a; color:#ddd; border-radius:6px; padding:8px; font-size:12.5px; outline:none;" />
+          </div>
+
+          <div class="tier-group" v-for="t in TIERS" :key="t.id">
+            <div class="tier-head">
+              <span>{{ t.icon }} {{ t.name }}</span>
+              <span class="cnt">{{ nodesOf(t.id).length }}</span>
+              <span class="muted" style="font-size:11px;">{{ t.tip }}</span>
+              <button class="mini" style="margin-left:auto;" @click="addNode(t.id)">＋</button>
+            </div>
+
+            <div class="node" :class="['tier-' + t.id, { sel: selNode === n.id }]" v-for="n in nodesOf(t.id)" :key="n.id">
+              <button class="x" @click="delNode(n.id)">✕</button>
+              <input class="nl" v-model="n.label" @input="dirty = true" @focus="selNode = n.id" placeholder="给它起个名字，比如「船底的血」" />
+              <textarea v-model="n.text" @input="dirty = true" rows="1" placeholder="具体内容：读者/角色能观察到什么"></textarea>
+              <input class="ch" v-model="n.chapter" @input="dirty = true" placeholder="在第几章出现（可空）" />
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ 推理链 ============ -->
+        <section class="panel" id="sec-links">
+          <div class="ph">⛓️ 推理链 <span class="hint">凑齐左边，就能推出右边</span></div>
+          <div class="muted" style="margin-bottom:10px;">点一下左边的标签，把它加进/移出条件；右边选结论。</div>
+
+          <div class="link" v-for="(l, i) in cur.links" :key="l.id">
+            <button class="x" style="float:right;" @click="delLink(i)">✕</button>
+            <div class="froms">
+              <span class="chip" :class="{ on: l.from.includes(n.id) }"
+                    v-for="n in cur.nodes" :key="n.id"
+                    @click="toggleFrom(l, n.id)">{{ n.label || '未命名' }}</span>
+            </div>
+            <div class="link-row">
+              <span class="arrow">⇒</span>
+              <select v-model="l.to" @change="dirty = true">
+                <option value="">（选结论）</option>
+                <option v-for="n in cur.nodes" :key="n.id" :value="n.id">{{ n.label || '未命名' }}</option>
+              </select>
+            </div>
+          </div>
+
+          <button class="mini" @click="addLink">＋ 加一条推理</button>
+          <div class="muted" style="margin-top:10px;">没有推理链也能用，只是「推演」里算不出主角能推出什么。</div>
+        </section>
+
+        <!-- ============ 推演 ============ -->
+        <section class="panel">
+          <div class="ph">🧠 推演 <span class="hint">按主角当前掌握的线索算</span></div>
+
+          <div class="stat-line"><span>主角</span><b>{{ heroName }}</b></div>
+          <div class="stat-line"><span>已掌握</span><b>{{ heroKnown.length }} / {{ cur.nodes.length }}</b></div>
+          <div class="bar"><i :style="{ width: pct(heroKnown.length, cur.nodes.length) }"></i></div>
+
+          <div class="stat-line"><span>可推出的结论</span><b>{{ heroDerived.length }}</b></div>
+          <div class="stat-line"><span>真相（已揭开）</span><b>{{ truthsOpen }} / {{ truthNodes.length }}</b></div>
+
+          <div class="derived" v-if="heroDerived.length">
+            <div style="margin-bottom:4px;">💡 主角现在能想到：</div>
+            <div v-for="n in heroDerived" :key="n.id">· {{ n.label }}</div>
+          </div>
+
+          <div class="missing" v-if="nextConclusion.length" style="background:rgba(14,99,156,.1); border-color:rgba(14,99,156,.35); color:#9fd2f5;">
+            <div style="margin-bottom:4px;">🚪 下一步要推的结论：</div>
+            <div v-for="c in nextConclusion" :key="c.id">· {{ c.label }}<span class="muted">（还差：{{ c.need.join('、') }}）</span></div>
+          </div>
+
+          <div class="missing" v-if="needForTruth.length">
+            <div style="margin-bottom:4px;">🎯 离真相还差这些线索：</div>
+            <div v-for="n in needForTruth" :key="n.id">· {{ n.label }}</div>
+          </div>
+
+          <div class="blocked" v-if="heroBlocked.length">
+            <div style="margin-bottom:4px;">⚡ 主角的线索被动了手脚：</div>
+            <div v-for="(e, i) in heroBlocked" :key="i">· {{ e.charName }} 在「{{ e.chapter || '某章' }}」{{ e.type }}了「{{ e.nodeLabel }}」</div>
+          </div>
+
+          <div class="muted" v-if="!cur.nodes.length" style="margin-top:8px;">先在左边加几个节点，这里才会有内容。</div>
+
+          <div style="margin-top:14px;" v-if="charProgress.length">
+            <div class="ph" style="font-size:12.5px; margin-bottom:6px;">👥 谁先摸到</div>
+            <div v-for="c in charProgress" :key="c.id" style="margin-bottom:8px;">
+              <div style="display:flex; justify-content:space-between; font-size:12px;">
+                <span>{{ c.name }} <span class="muted">{{ roleName(c.role) }}</span></span>
+                <span class="muted">{{ c.known }} / {{ cur.nodes.length }}</span>
+              </div>
+              <div class="bar" style="margin:4px 0 0;"><i :style="{ width: pct(c.known, cur.nodes.length), background: c.role === 'hero' ? 'linear-gradient(90deg,#0e639c,#2ea043)' : 'linear-gradient(90deg,#6b4f12,#d29922)' }"></i></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ============ 角色探索 ============ -->
+      <section class="panel wide" id="sec-chars" :class="{ 'need-attn': charsNeedAttn }">
+        <div class="ph">👥 角色探索 <span class="hint">点亮 = 这个角色已经掌握；主角之外的人掌握得越多，越可能抢先或误导</span>
+          <span class="attn-tip" v-if="charsNeedAttn">← 还没点亮任何线索，点下面的标签试试</span>
+          <button class="mini" style="margin-left:auto;" @click="addChar">＋ 加角色</button>
+        </div>
+
+        <div class="char-card" v-for="c in cur.chars" :key="c.id">
+          <div class="char-head">
+            <input v-model="c.name" @input="dirty = true" placeholder="角色名" />
+            <select v-model="c.role" @change="dirty = true">
+              <option value="hero">主角</option>
+              <option value="ally">同伴</option>
+              <option value="rival">对手 / 竞争者</option>
+              <option value="culprit">幕后黑手</option>
+              <option value="other">其他人</option>
+            </select>
+            <input v-model="c.note" @input="dirty = true" placeholder="他在追什么？"
+                   style="flex:1; min-width:140px; background:#1a1a1a; border:1px solid #333; color:#bbb; border-radius:5px; padding:4px 8px; font-size:12px; outline:none;" />
+            <button class="x" @click="delChar(c)">✕</button>
+          </div>
+          <div class="knows">
+            <span class="chip" :class="{ on: c.knows.includes(n.id) }" v-for="n in cur.nodes" :key="n.id"
+                  @click="toggleKnow(c, n.id)">{{ n.label || '未命名' }}</span>
+            <span class="muted" v-if="!cur.nodes.length">还没有节点</span>
+          </div>
+        </div>
+
+        <div class="muted" v-if="!cur.chars.length">还没有角色，点右上角「＋ 加角色」。</div>
+      </section>
+
+      <!-- ============ 干扰事件 ============ -->
+      <section class="panel wide" id="sec-events">
+        <div class="ph">⚡ 干扰事件 <span class="hint">别人做的事如何影响主角：封锁线索 / 篡改证物 / 抢先一步 / 放假消息</span>
+          <button class="mini" style="margin-left:auto;" @click="addEvent">＋ 加事件</button>
+        </div>
+
+        <table class="ev" v-if="cur.events.length">
+          <thead>
+            <tr><th style="width:90px;">章节</th><th style="width:130px;">谁</th><th style="width:110px;">做了什么</th><th style="width:150px;">针对哪条</th><th>造成什么后果</th><th style="width:40px;"></th></tr>
+          </thead>
+          <tbody>
+            <tr v-for="(e, i) in cur.events" :key="e.id">
+              <td><input v-model="e.chapter" @input="dirty = true" placeholder="第 5 章" /></td>
+              <td>
+                <select v-model="e.charId" @change="dirty = true">
+                  <option value="">（选角色）</option>
+                  <option v-for="c in cur.chars" :key="c.id" :value="c.id">{{ c.name }}</option>
+                </select>
+              </td>
+              <td>
+                <select v-model="e.type" @change="dirty = true">
+                  <option>封锁</option>
+                  <option>篡改</option>
+                  <option>抢先</option>
+                  <option>误导</option>
+                </select>
+              </td>
+              <td>
+                <select v-model="e.nodeId" @change="dirty = true">
+                  <option value="">（选节点）</option>
+                  <option v-for="n in cur.nodes" :key="n.id" :value="n.id">{{ n.label }}</option>
+                </select>
+              </td>
+              <td><input v-model="e.note" @input="dirty = true" placeholder="比如：血船被拖走，主角晚到一步" /></td>
+              <td><button class="x" style="background:transparent;color:#555;padding:2px 6px;" @click="cur.events.splice(i, 1); dirty = true">✕</button></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="muted" v-else>还没有干扰事件。</div>
+
+        <div class="muted" style="margin-top:10px;">
+          提示：「抢先」和「封锁」只影响叙事节奏，不会从推演里扣掉主角的线索；想让主角真的卡住，就到上面把那条线索给他取消掉。
+        </div>
+      </section>
+      </div>
+    </div>
+
+    <!-- 教程 -->
+    <div class="modal-mask" v-if="showHelp" @click.self="showHelp = false">
+      <div class="modal help">
+        <h3>📖 推理设局台 · 上手教程</h3>
+        <div class="help-body">
+          <div class="hs">
+            <div class="hs-t">① 先想清楚「底层逻辑」</div>
+            <div class="hs-d">
+              一句话回答：这件事为什么必然发生？<br>
+              <i>例：渡口每年入冬失踪一人，镇民说河神收人，其实是有人拿活人喂河底的东西换渔获。</i><br>
+              这句话不要给读者看，它是你写每一章时判断「什么能写、什么不能写」的准绳。
+            </div>
+          </div>
+          <div class="hs">
+            <div class="hs-t">② 把真相拆成五层，填进「真相板」</div>
+            <div class="hs-d">
+              同一件事拆成读者的认知阶梯，从下往上：<br>
+              <b>👁️ 表象</b>：第一章就能看到的异常（船夫不见了）。<br>
+              <b>🔎 线索</b>：能往上推的物证 / 证词（船底有血、镇长换了新刀）。<br>
+              <b>🎭 误导</b>：专门让读者走岔的假信号（河神传说）。<br>
+              <b>💡 真相</b>：主角推到这里，这一案就算破了（镇长是凶手）。<br>
+              <b>🔥 内核</b>：整件事的根，通常只有作者知道（河底埋着要血食的东西）。<br>
+              每个节点都能写「具体内容」和「在第几章出现」，写的时候就是在排章节顺序。
+            </div>
+          </div>
+          <div class="hs">
+            <div class="hs-t">③ 用「推理链」把线索连起来</div>
+            <div class="hs-d">
+              格式是：<b>凑齐左边 ⇒ 得出右边</b>。<br>
+              例：<i>船底的血 ＋ 镇长的刀 ⇒ 镇长是凶手</i><br>
+              一条链至少要两个条件才好玩；只有一个条件的，读者一眼就看穿了。<br>
+              链条可以接力：<i>船夫失踪 ＋ 渔获翻倍 ⇒ 船底的血 ⇒ 镇长是凶手 ⇒ 河底的东西</i>。
+            </div>
+          </div>
+          <div class="hs">
+            <div class="hs-t">④ 在「角色探索」里分配知情</div>
+            <div class="hs-d">
+              给每个角色点一下「他已经知道哪些」，包括主角、同伴、对手、幕后。<br>
+              这一步决定了两件大事：<br>
+              · <b>主角现在能推出什么</b>（推演面板会自动算）<br>
+              · <b>别人是不是快抢先了</b>（进度条谁靠前）<br>
+              技巧：让对手比主角多掌握 1～2 条，紧张感就有了；多 3 条以上，读者会觉得主角太笨。
+            </div>
+          </div>
+          <div class="hs">
+            <div class="hs-t">⑤ 用「干扰事件」制造阻力</div>
+            <div class="hs-d">
+              四种手段：<b>封锁</b>（线索没了）、<b>篡改</b>（线索变假）、<b>抢先</b>（别人先到）、<b>误导</b>（喂假消息）。<br>
+              推演面板会红字提醒你：主角手里的哪条线索被谁动过手脚。<br>
+              <i>注意：干扰只影响叙事节奏，不会自动扣掉主角的线索。要让他真卡住，就到角色卡里把那条取消掉。</i>
+            </div>
+          </div>
+          <div class="hs">
+            <div class="hs-t">⑥ 看「推演」判断节奏</div>
+            <div class="hs-d">
+              · <b>下一步要推的结论</b>：往哪写最顺<br>
+              · <b>离真相还差哪些线索</b>：还缺几个章节的铺垫<br>
+              · <b>谁先摸到</b>：要不要安排一次「被抢先」<br>
+              每写完一章，回来把新掌握的线索点亮，进度条自己会走。
+            </div>
+          </div>
+          <div class="hs">
+            <div class="hs-t">⑦ 前台怎么看</div>
+            <div class="hs-d">
+              点「💾 保存」后，网站前台 <b>/deduction</b> 就能看到「推理板」。<br>
+              默认遮住真相与内核，分享给朋友也不会剧透；想看全貌就点「我要剧透」或加 <code>?reveal=1</code>。
+            </div>
+          </div>
+          <div class="hs">
+            <div class="hs-t">⑧ 数据存在哪</div>
+            <div class="hs-d">
+              全部存在本机 <code>library/推理辅助/cases.json</code>，不会推到 git，也不会随更新覆盖。<br>
+              换电脑前记得把 <code>library</code> 目录一起备份。
+            </div>
+          </div>
+        </div>
+        <div class="acts">
+          <button class="secondary" @click="showHelp = false">知道了</button>
+          <button @click="showHelp = false; loadExample()">📚 载入示例看看</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 重命名 / 新建 弹窗 -->
+    <div class="modal-mask" v-if="ask.show" @click.self="ask.show = false">
+      <div class="modal">
+        <h3>{{ ask.title }}</h3>
+        <p>{{ ask.tip }}</p>
+        <input v-model="ask.value" @keyup.enter="ask.ok()" :placeholder="ask.placeholder" />
+        <div class="acts">
+          <button class="secondary" @click="ask.show = false">取消</button>
+          <button @click="ask.ok()">确定</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" :class="{ show: toastShow, err: toastErr }">{{ toastMsg }}</div>
+  </div>
+
+  <script>
+    const { createApp, ref, computed, onMounted, watch } = Vue;
+    const API_BASE = (location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.protocol === 'file:')
+      ? 'http://localhost:3001/api'
+      : location.origin + '/api';
+
+    // 📚 内置示例：新用户点「载入示例」或第一次打开时可以看到完整长什么样
+    const EXAMPLE_CASES = [
+      {
+        title: '雾港渡口失踪案',
+        premise: '渡口每年入冬失踪一人，镇民说是河神收人，其实是有人拿活人喂河底的东西换取渔获',
+        nodes: [
+          { id: 'n1', tier: 'surface', label: '船夫失踪', text: '入冬后船夫没再出现，船停在渡口没人动', chapter: '第1章' },
+          { id: 'n2', tier: 'surface', label: '渔获翻倍', text: '今年鱼特别多，镇民欢天喜地，说河神保佑', chapter: '第1章' },
+          { id: 'n3', tier: 'clue', label: '船底的血', text: '船板缝里有一层干涸的暗红，被雨水冲淡过', chapter: '第2章' },
+          { id: 'n5', tier: 'clue', label: '镇长的刀', text: '镇长腰间换了把新刀，旧刀鞘上有磕痕', chapter: '第3章' },
+          { id: 'n4', tier: 'redherring', label: '河神传说', text: '老人说河里有东西，每年要吃一个人', chapter: '第2章' },
+          { id: 'n6', tier: 'truth', label: '镇长是凶手', text: '他用船夫的命换渔获，再以「河神收人」掩人耳目', chapter: '第5章' },
+          { id: 'n7', tier: 'core', label: '河底的东西', text: '百年前埋下的东西，需要血食，谁喂它谁就有渔获', chapter: '第6章' }
+        ],
+        links: [
+          { id: 'l1', from: ['n3', 'n5'], to: 'n6' },
+          { id: 'l2', from: ['n1', 'n2'], to: 'n3' },
+          { id: 'l3', from: ['n6'], to: 'n7' }
+        ],
+        chars: [
+          { id: 'c1', name: '沈砚', role: 'hero', note: '找失踪的哥哥', knows: ['n1', 'n3'] },
+          { id: 'c2', name: '镇长', role: 'culprit', note: '压住这件事', knows: ['n1', 'n2', 'n6', 'n7'] },
+          { id: 'c3', name: '阿棠', role: 'ally', note: '想帮主角但怕事', knows: ['n1', 'n2'] }
+        ],
+        events: [
+          { id: 'e1', chapter: '第4章', charId: 'c2', type: '封锁', nodeId: 'n3', note: '血船被拖走烧掉，主角晚到一步' }
+        ]
+      },
+      {
+        title: '钟表匠的最后一块表',
+        premise: '钟表匠不是被杀，他是自己设计了一场「被杀」，为的是把儿子逼出城',
+        nodes: [
+          { id: 'm1', tier: 'surface', label: '钟表匠死在店里', text: '门从里面反锁，桌上摆着停在 3:17 的表', chapter: '第1章' },
+          { id: 'm2', tier: 'clue', label: '停摆的 3:17', text: '那块表不是坏，是被人为按停的', chapter: '第2章' },
+          { id: 'm3', tier: 'clue', label: '少了一把镊子', text: '工具箱里最细的那把不见了', chapter: '第2章' },
+          { id: 'm4', tier: 'redherring', label: '欠债的学徒', text: '学徒欠了赌债，案发前一夜来过', chapter: '第3章' },
+          { id: 'm5', tier: 'truth', label: '自杀伪装他杀', text: '他用镊子卡住表芯，制造死亡时间，再反锁门', chapter: '第4章' },
+          { id: 'm6', tier: 'core', label: '为了儿子', text: '儿子被城里的人盯上，只有「父亲死了」才能让他脱身', chapter: '第5章' }
+        ],
+        links: [
+          { id: 'k1', from: ['m2', 'm3'], to: 'm5' },
+          { id: 'k2', from: ['m5'], to: 'm6' }
+        ],
+        chars: [
+          { id: 'p1', name: '林晚', role: 'hero', note: '受托修表，意外卷入', knows: ['m1', 'm2'] },
+          { id: 'p2', name: '学徒', role: 'rival', note: '怕被当成凶手', knows: ['m1', 'm4'] },
+          { id: 'p3', name: '儿子', role: 'other', note: '什么都不知道', knows: ['m1'] }
+        ],
+        events: [
+          { id: 'q1', chapter: '第3章', charId: 'p2', type: '误导', nodeId: 'm4', note: '学徒撒谎说自己没来过，反而坐实了嫌疑' }
+        ]
+      }
+    ];
+
+    const cloneCase = (tpl) => {
+      const nid = {}; const cid = {};
+      const c = {
+        id: uid('case'),
+        title: tpl.title,
+        premise: tpl.premise,
+        nodes: (tpl.nodes || []).map((n) => { const id = uid('n'); nid[n.id] = id; return { ...n, id }; }),
+        links: [],
+        chars: (tpl.chars || []).map((ch) => { const id = uid('c'); cid[ch.id] = id; return { ...ch, id, knows: [] }; }),
+        events: (tpl.events || []).map((e) => { const id = uid('e'); return { ...e, id }; })
+      };
+      c.links = (tpl.links || []).map((l) => ({ id: uid('l'), from: (l.from || []).map((x) => nid[x]).filter(Boolean), to: nid[l.to] || '' }));
+      c.chars.forEach((ch, i) => { ch.knows = ((tpl.chars[i] && tpl.chars[i].knows) || []).map((x) => nid[x]).filter(Boolean); });
+      c.events.forEach((e, i) => {
+        const src = tpl.events[i] || {};
+        e.charId = cid[src.charId] || '';
+        e.nodeId = nid[src.nodeId] || '';
+      });
+      return c;
+    };
+
+    const TIERS = [
+      { id: 'surface', name: '表象', icon: '👁️', tip: '读者一开始就看到的' },
+      { id: 'clue', name: '线索', icon: '🔎', tip: '能往上推的东西' },
+      { id: 'redherring', name: '误导', icon: '🎭', tip: '专门用来骗人的' },
+      { id: 'truth', name: '真相', icon: '💡', tip: '推到这里就算破了' },
+      { id: 'core', name: '内核', icon: '🔥', tip: '整件事的根，通常只有作者知道' }
+    ];
+
+    const uid = (p) => p + '_' + Math.random().toString(36).slice(2, 8);
+
+    const emptyCase = (title) => ({
+      id: uid('case'),
+      title: title || '未命名案件',
+      premise: '',
+      nodes: [],
+      links: [],
+      chars: [{ id: uid('c'), name: '主角', role: 'hero', note: '', knows: [] }],
+      events: []
+    });
+
+    const AppOptions = {
+      setup() {
+        const data = ref({ current: '', cases: [] });
+        const dirty = ref(false);
+        const selNode = ref('');
+        const toastMsg = ref('');
+        const toastShow = ref(false);
+        const toastErr = ref(false);
+        const ask = ref({ show: false, title: '', tip: '', value: '', placeholder: '', ok: () => {} });
+        // 📖 教程：?help=1 可直接打开（方便截图/演示）
+        const showHelp = ref(typeof location !== 'undefined' && /[?&]help=1/.test(location.search));
+
+        const toast = (msg, isErr) => {
+          toastMsg.value = msg;
+          toastErr.value = !!isErr;
+          toastShow.value = true;
+          clearTimeout(toast._t);
+          toast._t = setTimeout(() => { toastShow.value = false; }, 2200);
+        };
+
+        // 🈳 默认不选任何案件：cur 返回空壳，保证模板里读 cur.xxx 不会崩
+        const BLANK = { id: '', title: '', premise: '', nodes: [], links: [], chars: [], events: [] };
+        const cur = computed(() => data.value.cases.find((c) => c.id === data.value.current) || BLANK);
+        const hasSelection = computed(() => !!cur.value.id);
+        const currentId = computed({
+          get: () => (cur.value && cur.value.id) || '',
+          set: (v) => { data.value.current = v; }
+        });
+
+        const nodesOf = (tier) => (cur.value.nodes || []).filter((n) => n.tier === tier);
+        const truthNodes = computed(() => (cur.value.nodes || []).filter((n) => n.tier === 'truth' || n.tier === 'core'));
+
+        const heroChar = computed(() => (cur.value.chars || []).find((c) => c.role === 'hero') || null);
+        const heroName = computed(() => (heroChar.value && heroChar.value.name) || '（还没设主角）');
+        const heroKnown = computed(() => (heroChar.value ? heroChar.value.knows : []));
+
+        const roleName = (r) => ({ hero: '主角', ally: '同伴', rival: '对手', culprit: '黑手', other: '其他人' }[r] || '其他人');
+
+        // 🧭 五步引导：每一步做完会打勾，没做的点一下就跳过去
+        const steps = computed(() => {
+          const c = cur.value || {};
+          const nodes = c.nodes || [];
+          const links = (c.links || []).filter((l) => l.to && (l.from || []).length);
+          const chars = c.chars || [];
+          const knowSum = chars.reduce((n, ch) => n + ((ch.knows || []).length), 0);
+          const tierCount = (tier) => nodes.filter((n) => n.tier === tier).length;
+          return [
+            { id: 'premise', label: '写底层逻辑', target: 'sec-truth', key: 'premise', done: !!(c.premise && c.premise.trim()), hint: '一句话' },
+            { id: 'nodes', label: '摆真相与线索', target: 'sec-truth', key: 'nodes', done: nodes.length >= 3 && tierCount('truth') + tierCount('core') >= 1, hint: '至少 3 个 + 1 个真相' },
+            { id: 'links', label: '连推理链', target: 'sec-links', key: 'links', done: links.length >= 1, hint: '凑齐条件 ⇒ 结论' },
+            { id: 'chars', label: '分配角色知情', target: 'sec-chars', key: 'chars', done: knowSum >= 2 && chars.length >= 1, hint: '往下翻，点亮线索' },
+            { id: 'events', label: '记干扰（可选）', target: 'sec-events', key: '', done: (c.events || []).length > 0 }
+          ];
+        });
+
+        const gotoSection = (id) => {
+          try {
+            const el = document.getElementById(id);
+            if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          } catch (e) {}
+        };
+
+        // 角色区是否需要提醒（已加角色但还没分配任何知情）
+        const charsNeedAttn = computed(() => {
+          const chars = cur.value.chars || [];
+          if (!chars.length) return false;
+          const sum = chars.reduce((n, c) => n + ((c.knows || []).length), 0);
+          return sum === 0;
+        });
+        const pct = (a, b) => (b ? Math.round((a / b) * 100) + '%' : '0%');
+
+        // 🔁 推理闭包：反复套用推理链，直到不再有新结论
+        const closure = (knownIds) => {
+          const known = new Set(knownIds);
+          const out = new Set(knownIds);
+          let changed = true;
+          let guard = 0;
+          while (changed && guard++ < 50) {
+            changed = false;
+            for (const l of cur.value.links || []) {
+              if (!l.to || !(l.from || []).length) continue;
+              if (out.has(l.to)) continue;
+              if (l.from.every((id) => known.has(id))) {
+                out.add(l.to);
+                known.add(l.to);
+                changed = true;
+              }
+            }
+          }
+          return out;
+        };
+
+        const heroClosure = computed(() => closure(heroKnown.value));
+        const heroDerived = computed(() => (cur.value.nodes || []).filter((n) => heroClosure.value.has(n.id) && !heroKnown.value.includes(n.id)));
+        const truthsOpen = computed(() => truthNodes.value.filter((n) => heroClosure.value.has(n.id)).length);
+
+        // 距离最近的真相：找一条还没触发的推理，列出它缺的条件
+        // 🎯 离真相还差什么：只列「线索类」的前提（真相/内核是结论，不算线索）
+        const needForTruth = computed(() => {
+          const missing = new Map();
+          for (const t of truthNodes.value) {
+            if (heroClosure.value.has(t.id)) continue;
+            for (const l of cur.value.links || []) {
+              if (l.to !== t.id) continue;
+              for (const id of l.from || []) {
+                if (heroClosure.value.has(id)) continue;
+                const n = (cur.value.nodes || []).find((x) => x.id === id);
+                if (n && n.tier !== 'truth' && n.tier !== 'core') missing.set(n.id, n);
+              }
+            }
+          }
+          return Array.from(missing.values());
+        });
+
+        // 下一步要推出来的结论（真相层里，前提已基本凑齐的那个）
+        const nextConclusion = computed(() => {
+          const out = [];
+          for (const t of truthNodes.value) {
+            if (heroClosure.value.has(t.id)) continue;
+            const need = [];
+            for (const l of cur.value.links || []) {
+              if (l.to !== t.id) continue;
+              for (const id of l.from || []) {
+                if (!heroClosure.value.has(id)) {
+                  const n = (cur.value.nodes || []).find((x) => x.id === id);
+                  if (n && n.tier !== 'truth' && n.tier !== 'core') need.push(n.label || '未命名');
+                }
+              }
+            }
+            if (need.length) out.push({ id: t.id, label: t.label || '未命名', need });
+          }
+          return out;
+        });
+
+        const heroBlocked = computed(() => {
+          if (!heroChar.value) return [];
+          const out = [];
+          for (const e of cur.value.events || []) {
+            if (!e.nodeId) continue;
+            if (e.charId === heroChar.value.id) continue;
+            if (!heroKnown.value.includes(e.nodeId)) continue;
+            const c = (cur.value.chars || []).find((x) => x.id === e.charId);
+            const n = (cur.value.nodes || []).find((x) => x.id === e.nodeId);
+            out.push({ charName: (c && c.name) || '某人', nodeLabel: (n && n.label) || '某条线索', type: e.type, chapter: e.chapter });
+          }
+          return out;
+        });
+
+        const charProgress = computed(() => (cur.value.chars || []).map((c) => ({
+          id: c.id,
+          name: c.name || '未命名',
+          role: c.role,
+          known: (c.knows || []).length
+        })).sort((a, b) => b.known - a.known));
+
+        // ---------- 编辑 ----------
+        const addNode = (tier) => {
+          cur.value.nodes.push({ id: uid('n'), tier, label: '', text: '', chapter: '' });
+          dirty.value = true;
+        };
+        const delNode = (id) => {
+          const c = cur.value;
+          c.nodes = c.nodes.filter((n) => n.id !== id);
+          c.links = c.links.filter((l) => l.to !== id).map((l) => ({ ...l, from: (l.from || []).filter((x) => x !== id) }));
+          c.chars.forEach((ch) => { ch.knows = (ch.knows || []).filter((x) => x !== id); });
+          c.events = c.events.map((e) => (e.nodeId === id ? { ...e, nodeId: '' } : e));
+          dirty.value = true;
+        };
+        const addLink = () => {
+          cur.value.links.push({ id: uid('l'), from: [], to: '' });
+          dirty.value = true;
+        };
+        const delLink = (i) => { cur.value.links.splice(i, 1); dirty.value = true; };
+        const toggleFrom = (l, id) => {
+          const i = l.from.indexOf(id);
+          if (i >= 0) l.from.splice(i, 1); else l.from.push(id);
+          dirty.value = true;
+        };
+        const toggleKnow = (c, id) => {
+          const arr = c.knows || (c.knows = []);
+          const i = arr.indexOf(id);
+          if (i >= 0) arr.splice(i, 1); else arr.push(id);
+          dirty.value = true;
+        };
+        const addChar = () => {
+          cur.value.chars.push({ id: uid('c'), name: '', role: 'ally', note: '', knows: [] });
+          dirty.value = true;
+        };
+        const delChar = (c) => {
+          cur.value.chars = cur.value.chars.filter((x) => x.id !== c.id);
+          cur.value.events = cur.value.events.map((e) => (e.charId === c.id ? { ...e, charId: '' } : e));
+          dirty.value = true;
+        };
+        const addEvent = () => {
+          cur.value.events.push({ id: uid('e'), chapter: '', charId: '', type: '封锁', nodeId: '', note: '' });
+          dirty.value = true;
+        };
+
+        // ---------- 案件管理 ----------
+        const newCase = () => {
+          ask.value = {
+            show: true, title: '新建案件', tip: '给这一局起个名字，比如「渡口失踪案」。', value: '',
+            placeholder: '案件名', ok: () => {
+              const c = emptyCase(ask.value.value.trim() || '未命名案件');
+              data.value.cases.push(c);
+              data.value.current = c.id;   // 新建后自动选中这个案件
+              ask.value.show = false;
+              dirty.value = true;
+              toast('已新建案件');
+            }
+          };
+        };
+        const renameCase = () => {
+          ask.value = {
+            show: true, title: '改案件名', tip: '改个好记的名字吧。', value: cur.value.title || '',
+            placeholder: '案件名', ok: () => {
+              cur.value.title = ask.value.value.trim() || '未命名案件';
+              ask.value.show = false;
+              dirty.value = true;
+            }
+          };
+        };
+        const delCase = () => {
+          if (data.value.cases.length <= 1) return toast('至少留一个案件', true);
+          const id = cur.value.id;
+          const name = cur.value.title;
+          ask.value = {
+            show: true, title: '删除案件', tip: '确定删掉「' + name + '」吗？删了就找不回来了。', value: '删除',
+            placeholder: '', ok: () => {
+              data.value.cases = data.value.cases.filter((c) => c.id !== id);
+              data.value.current = '';   // 删完回空状态，别乱选一个
+              ask.value.show = false;
+              dirty.value = true;
+              toast('已删除');
+            }
+          };
+        };
+        const switchCase = () => { selNode.value = ''; };
+
+        // 📚 载入示例：同名已有就跳过，避免重复堆积
+        const loadExample = () => {
+          let added = 0;
+          for (const tpl of EXAMPLE_CASES) {
+            if (data.value.cases.some((c) => c.title === tpl.title)) continue;
+            data.value.cases.push(cloneCase(tpl));
+            added++;
+          }
+          if (!added) return toast('示例已经在了，换个名字再改吧');
+          data.value.current = data.value.cases[data.value.cases.length - 1].id;
+          dirty.value = true;
+          toast('已载入 ' + added + ' 个示例案件');
+        };
+
+        // ---------- 存取 ----------
+        const load = async () => {
+          try {
+            const res = await fetch(`${API_BASE}/deduction?t=${Date.now()}`, { cache: 'no-store' });
+            const d = await res.json();
+            if (d && Array.isArray(d.cases) && d.cases.length) {
+              const hit = d.cases.find((c) => c.id === d.current);
+              data.value = { current: hit ? hit.id : '', cases: d.cases };
+            } else {
+              // 没有案件就留空：让用户自己新建或载入示例
+              data.value = { current: '', cases: [] };
+            }
+          } catch (e) {
+            data.value = { current: '', cases: [] };
+          }
+        };
+
+        // ?example=1：打开就把两个示例都铺出来（演示 / 截图用）
+        const maybeLoadExample = () => {
+          try {
+            if (/[?&]example=1/.test(location.search)) loadExample();
+          } catch (e) {}
+        };
+
+        const save = async () => {
+          if (!data.value.cases.length) return toast('还没有案件，先建一个', true);
+          try {
+            const res = await fetch(`${API_BASE}/deduction`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(data.value)
+            });
+            const d = await res.json();
+            if (d.success) { dirty.value = false; toast('已保存'); }
+            else toast(d.error || '保存失败', true);
+          } catch (e) { toast('保存失败：' + e.message, true); }
+        };
+
+        onMounted(async () => { await load(); maybeLoadExample(); });
+        window.addEventListener('beforeunload', (e) => {
+          if (dirty.value) { e.preventDefault(); e.returnValue = ''; }
+        });
+
+        return {
+          TIERS, data, cur, currentId, hasSelection, dirty, selNode,
+          nodesOf, truthNodes, heroName, heroKnown, heroDerived, truthsOpen,
+          needForTruth, nextConclusion, heroBlocked, charProgress, roleName, pct,
+          addNode, delNode, addLink, delLink, toggleFrom, toggleKnow,
+          addChar, delChar, addEvent,
+          newCase, renameCase, delCase, switchCase, save, showHelp, loadExample,
+          ask, toastMsg, toastShow, toastErr,
+          steps, gotoSection, charsNeedAttn
+        };
+      }
+    };
+
+    createApp(AppOptions).mount('#app');
+  </script>
+</body>
+</html>

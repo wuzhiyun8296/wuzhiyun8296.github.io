@@ -334,5 +334,18 @@
     "hideFrontend": true,
     "featured": true,
     "group": "system"
+  },
+  {
+    "id": "deduction",
+    "title": "推理设局台",
+    "desc": "自动注册的插件",
+    "icon": "🔍",
+    "link": "#",
+    "isSystem": true,
+    "hideFrontend": true,
+    "hideBackend": false,
+    "autoRegistered": true,
+    "scope": "admin",
+    "group": "write"
   }
 ]

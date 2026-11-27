@@ -23,6 +23,14 @@
       </div>
     </a>
 
+    <a href="/deduction" class="nav-card">
+      <div class="nav-icon">🔍</div>
+      <div class="nav-content">
+        <h3>推理板</h3>
+        <p>案件的真相网络：表象、线索、误导与真相，谁先摸到哪一条。默认遮住剧透。</p>
+      </div>
+    </a>
+
 
 
       <div v-if="navList.length === 0" class="tip">目前没有任何导航数据。</div>

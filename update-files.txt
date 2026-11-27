@@ -10,6 +10,7 @@ plugin/audit.html
 plugin/backup.html
 plugin/characters.html
 plugin/dashboard.html
+plugin/deduction.html
 plugin/epoch-map.html
 plugin/finance.html
 plugin/firewall.html
@@ -51,6 +52,7 @@ website/docs/components/TreeNode.vue
 website/docs/components/WorldNavTree.vue
 website/docs/components/WorldTree.vue
 website/docs/components/WorldTreeRender.vue
+website/docs/deduction.md
 website/docs/epoch-map.md
 website/docs/finance.md
 website/docs/graph.md

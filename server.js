@@ -3389,6 +3389,7 @@ const systemPluginMap = {
   'firewall': { name: '防火墙', icon: '🛡️' },
   'backup': { name: '数据安全', icon: '🛟' },
   'tech-tree': { name: '科技树', icon: '🌳' },
+  'deduction': { name: '推理设局台', icon: '🔍' },
   'screenplay': { name: '剧本写作', icon: '🎬' },
   'diagnostic': { name: '环境检测', icon: '🩺' },
   'article': { name: '文章编辑', icon: '📝' }
@@ -3903,6 +3904,43 @@ app.get('/api/announcement', async (req, res) => {
 
 // 📢 本机发布公告（改本地文件，随后由推送页发出去）
 // ================= 🌳 科技树 =================
+// ================= 🔍 推理设局台 =================
+// 数据：library/推理辅助.json（跟着作者走，不进仓库）
+const DEDUCTION_DIR = path.join(LIBRARY_DIR, '推理辅助');
+const DEDUCTION_FILE = path.join(DEDUCTION_DIR, 'cases.json');
+
+app.get('/api/deduction', async (req, res) => {
+  try {
+    await fs.ensureDir(DEDUCTION_DIR);
+    if (!fs.existsSync(DEDUCTION_FILE)) {
+      return res.json({ success: true, current: '', cases: [] });
+    }
+    const doc = await fs.readJson(DEDUCTION_FILE).catch(() => null);
+    if (!doc || !Array.isArray(doc.cases)) return res.json({ success: true, current: '', cases: [] });
+    // 🈳 current 为空就保持空：让客户端显示「未选择案件」，别偷偷选上第一个
+    const curId = String(doc.current || '');
+    const valid = doc.cases.some((c) => c && c.id === curId);
+    res.json({ success: true, current: valid ? curId : '', cases: doc.cases });
+  } catch (e) {
+    res.status(500).json({ success: false, error: e.message });
+  }
+});
+
+app.post('/api/deduction', async (req, res) => {
+  try {
+    const body = req.body || {};
+    if (!Array.isArray(body.cases)) return res.status(400).json({ success: false, error: '数据格式不对' });
+    await fs.ensureDir(DEDUCTION_DIR);
+    await fs.writeJson(DEDUCTION_FILE, {
+      current: String(body.current || ''),
+      cases: body.cases.slice(0, 200)
+    }, { spaces: 2 });
+    res.json({ success: true });
+  } catch (e) {
+    res.status(500).json({ success: false, error: e.message });
+  }
+});
+
 // ================= 🌳 科技树（多世界） =================
 // 目录结构：
 //   library/科技树/worlds.json        ← 世界清单（名字 + 关联书籍）
@@ -4377,7 +4415,7 @@ const NAV_GROUPS = [
 
 // 默认分组：没写 group 的老数据按这里归类
 const NAV_GROUP_DEFAULTS = {
-  write: ['writer', 'writer-preview', 'article', 'screenplay', 'novel', 'plotline', 'timeline'],
+  write: ['writer', 'writer-preview', 'article', 'screenplay', 'novel', 'plotline', 'timeline', 'deduction'],
   world: ['world-tree', 'characters', 'graph', 'map', 'epoch-map', 'history', 'tech-tree'],
   safety: ['firewall', 'backup', 'audit', 'protection'],
   publish: ['github', 'home-editor'],
@@ -4397,6 +4435,7 @@ function defaultNavigation() {
     { id: 'backup', title: '数据安全', desc: '快照备份 / 回收站 / 历史版本', icon: '🛟', link: '/backup', isSystem: true, scope: 'admin' },
     { id: 'tech-tree', title: '科技树', desc: '石器到信息时代，什么时候该点什么', icon: '🌳', link: '/tech-tree', isSystem: true, scope: 'admin' },
     { id: 'screenplay', title: '剧本写作', desc: '场景 / 对白 / 转场，Fountain 语法', icon: '🎬', link: '/screenplay', isSystem: true, scope: 'both' },
+    { id: 'deduction', title: '推理设局台', desc: '先写死真相，再让角色去撞：线索 / 推理链 / 谁抢先', icon: '🔍', link: '/deduction', isSystem: true, scope: 'admin' },
     { id: 'plotline', title: '剧情大纲', desc: '系统内置', icon: '🎬', link: '/plotline', isSystem: true, scope: 'both' },
     { id: 'timeline', title: '时间线', desc: '系统内置', icon: '⏳', link: '/timeline', isSystem: true, scope: 'both' },
     { id: 'characters', title: '人物档案', desc: '系统内置', icon: '👤', link: '/characters', isSystem: true, scope: 'both' },
