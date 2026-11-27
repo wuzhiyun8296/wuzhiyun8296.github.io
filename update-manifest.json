@@ -1,5 +1,5 @@
 {
-  "version": "20261127-220507",
+  "version": "20261127-220532",
   "count": 69,
   "totalBytes": 1366663,
   "files": [
@@ -196,7 +196,7 @@
     {
       "path": "version.json",
       "size": 110,
-      "sha256": "3ba857cc76cb4b5c20dd6454b8609abcd4e81e8148dce4c168721da19a8c47cc"
+      "sha256": "1589933772b4ab51fde882ae1d33df0de0ebac008147cf5d831aaec1d3f602dd"
     },
     {
       "path": "website/.vitepress/config.mjs",
@@ -321,7 +321,7 @@
     {
       "path": "website/docs/public/site-notice.json",
       "size": 147,
-      "sha256": "bffcc9c31dd8d124e19b48cb464fec2d7193309a0531c036afcdcc8e8a15832f"
+      "sha256": "348c96a81e1d19460f5c9b02005f68853fe3e2eba10168bc15d80e05b7633eb9"
     },
     {
       "path": "website/docs/tech-tree.md",
