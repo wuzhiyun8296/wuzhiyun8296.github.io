@@ -17,6 +17,16 @@ const ROLES = { hero: '主角', ally: '同伴', rival: '对手', culprit: '幕�
 
 const cases = ref([])
 const currentId = ref('')
+const FTABS = [
+  { id: 'truth', icon: '🧩', name: '真相板' },
+  { id: 'links', icon: '⛓️', name: '推理链' },
+  { id: 'chars', icon: '👥', name: '谁在查' },
+  { id: 'events', icon: '⚡', name: '干扰' }
+]
+const ftab = ref((() => {
+  const m = typeof location !== 'undefined' ? /[?&]tab=([a-z]+)/.exec(location.search || '') : null
+  return m && ['truth', 'links', 'chars', 'events'].includes(m[1]) ? m[1] : 'truth'
+})())
 const reveal = ref(typeof location !== 'undefined' && /[?&]reveal=1/.test(location.search))
 const loading = ref(true)
 
@@ -81,21 +91,25 @@ onMounted(async () => {
 <div class="dp-pv">{{ reveal ? (cur.premise || '（作者还没写这一层）') : '这一局的底层逻辑被遮住了。想看就点右上角「我要剧透」。' }}</div>
 </div>
 
-<div class="dp-grid">
-<section class="dp-panel dp-a">
+<div class="dp-tabs">
+<span class="dp-tab" v-for="ft in FTABS" :key="ft.id" :class="{ on: ftab === ft.id }" @click="ftab = ft.id">{{ ft.icon }} {{ ft.name }}</span>
+</div>
+
+<section class="dp-panel" v-if="ftab === 'truth'">
 <div class="dp-pt">🧩 真相板 <span class="dp-hint">自下而上：表象 → 线索 → 真相</span></div>
 <div v-for="t in TIERS" :key="t.id" class="dp-tierbox">
 <div class="dp-tier" :class="'t-' + t.id">{{ t.icon }} {{ t.name }} <span class="dp-cnt">{{ nodesOf(t.id).length }}</span></div>
+<div class="dp-node-grid">
 <div class="dp-node" :class="['t-' + t.id, { mask: hidden(n) }]" v-for="n in nodesOf(t.id)" :key="n.id">
 <div class="dp-nl">{{ labelOf(n) }}</div>
 <div class="dp-nx">{{ textOf(n) }}</div>
 <div class="dp-ch" v-if="n.chapter && !hidden(n)">{{ n.chapter }}</div>
 </div>
 </div>
+</div>
 <div class="dp-hint2" v-if="!nodes.length">这一局还没有节点。</div>
 </section>
-<div class="dp-right">
-<section class="dp-panel dp-c">
+<section class="dp-panel" v-if="ftab === 'chars'">
 <div class="dp-pt">👥 谁在查这条线</div>
 <div class="dp-char" v-for="c in progress" :key="c.id">
 <div class="dp-ch-line">
@@ -106,19 +120,13 @@ onMounted(async () => {
 </div>
 <div class="dp-hint2" v-if="!progress.length">还没有角色。</div>
 </section>
-<section class="dp-panel dp-b">
+<section class="dp-panel" v-if="ftab === 'links'">
 <div class="dp-pt">⛓️ 推理链 <span class="dp-hint">凑齐左边，就能推出右边</span></div>
 <div class="dp-link" v-for="(l, i) in links" :key="l.id || i">{{ linkText(l) }}</div>
 <div class="dp-hint2" v-if="!links.length">还没有设置推理链。</div>
 </section>
-</div>
 
-
-
-
-</div>
-
-<section class="dp-panel dp-wide">
+<section class="dp-panel" v-if="ftab === 'events'">
 <div class="dp-pt">⚡ 干扰事件 <span class="dp-hint">别人动的手，怎么影响主角</span></div>
 <div class="dp-ev" v-for="(e, i) in events" :key="e.id || i">
 <span class="dp-ev-ch">{{ e.chapter || '某章' }}</span>
@@ -140,6 +148,17 @@ onMounted(async () => {
 
 <style scoped>
 .dp { margin-top: 6px; }
+
+:global(.VPDoc .content-container) { max-width: 1100px !important; }
+:global(.VPDoc.has-aside .content-container) { max-width: 1100px !important; }
+
+.dp-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 14px; }
+.dp-tab { padding: 6px 14px; border-radius: 8px; font-size: 12.5px; cursor: pointer; background: #252526; border: 1px solid #333; color: #999; }
+.dp-tab:hover { border-color: #0e639c; color: #cfe6f7; }
+.dp-tab.on { background: rgba(14,99,156,.18); border-color: #0e639c; color: #9fd2f5; font-weight: bold; }
+.dp-node-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+@media (max-width: 900px) { .dp-node-grid { grid-template-columns: 1fr; } }
+
 
 /* 这一页是网格板，比正文宽一点才好读 */
 :deep(.VPDoc .content-container) { max-width: 1180px !important; }

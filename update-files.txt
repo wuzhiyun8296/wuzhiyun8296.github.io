@@ -24,6 +24,7 @@ plugin/map.html
 plugin/plotline.html
 plugin/plugin-builder.html
 plugin/protection.html
+plugin/rules-horror.html
 plugin/screenplay.html
 plugin/tech-data.js
 plugin/tech-tree.html
@@ -62,6 +63,7 @@ website/docs/navigation.md
 website/docs/novel/NovelPage.vue
 website/docs/novel/index.md
 website/docs/public/site-notice.json
+website/docs/rules-horror.md
 website/docs/tech-tree.md
 website/docs/timeline.md
 website/docs/world-navigation.md

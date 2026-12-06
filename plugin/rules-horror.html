@@ -1,0 +1,1591 @@
+<!-- 文件路径: plugin/rules-horror.html -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="mobile" content="ready">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>规则怪谈工坊</title>
+  <script src="/libs/vue/vue.global.prod.js"></script>
+  <style>
+    * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: #3c3c3c transparent; }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-thumb { background: #3c3c3c; border-radius: 8px; border: 2px solid transparent; background-clip: content-box; }
+    body { margin: 0; background: #1b1b1d; color: #ccc; font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; padding: 18px 26px 70px; }
+    .wrap { max-width: 1500px; margin: 0 auto; }
+
+    header h2 { color: #fff; margin: 0 0 4px; font-size: 20px; display: flex; align-items: center; gap: 8px; }
+    .sub { color: #777; font-size: 12.5px; }
+    .bar { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
+    .bar select { background: #252526; border: 1px solid #444; color: #fff; padding: 8px 10px; border-radius: 6px; font-size: 13px; min-width: 180px; }
+
+    button { background: #0e639c; color: #fff; border: none; padding: 8px 14px; border-radius: 6px; font-size: 13px; cursor: pointer; font-weight: bold; transition: background .15s; }
+    button:hover { background: #1177bb; }
+    button.secondary { background: #3a3a3d; }
+    button.secondary:hover { background: #4a4a4e; }
+    button.danger { background: #a82626; }
+    button.danger:hover { background: #c92a2a; }
+    button.success { background: #2ea043; }
+    button.success:hover { background: #3fb950; }
+    button.mini { padding: 4px 10px; font-size: 12px; background: #2f3a44; }
+    button.mini:hover { background: #3b4a57; }
+
+    /* ---------- 步骤条 ---------- */
+    .steps {
+      display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 14px; position: sticky; top: 0; z-index: 30;
+      background: rgba(27,27,29,.93); backdrop-filter: blur(6px); padding: 8px 0; border-bottom: 1px solid #262626;
+    }
+    .step { display: flex; align-items: center; gap: 7px; cursor: pointer; background: #252526; border: 1px solid #333;
+      border-radius: 20px; padding: 6px 12px 6px 8px; font-size: 12px; color: #999; }
+    .step:hover { border-color: #0e639c; color: #cfe6f7; }
+    .step-n { width: 18px; height: 18px; border-radius: 50%; flex: 0 0 18px; display: flex; align-items: center; justify-content: center; background: #333; color: #bbb; font-size: 11px; font-weight: bold; }
+    .step.done { border-color: rgba(46,160,67,.45); color: #9be3ad; }
+    .step.done .step-n { background: #2ea043; color: #fff; }
+    .step.todo { border-color: rgba(210,153,34,.5); color: #e3c98d; }
+    .step.todo .step-n { background: #d29922; color: #241a05; }
+    .step-x { color: #777; font-size: 11px; }
+    .step.todo .step-x { color: #a98d5a; }
+
+    /* ---------- 布局 ---------- */
+    .grid { display: grid; grid-template-columns: 1.1fr 1.25fr 1fr; gap: 14px; align-items: start; }
+    @media (max-width: 1250px) { .grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+    .col { display: flex; flex-direction: column; gap: 14px; }
+
+    .panel { background: #242426; border: 1px solid #333; border-radius: 10px; padding: 14px; }
+    .ph { color: #fff; font-size: 14px; font-weight: bold; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .ph .hint { color: #777; font-size: 11.5px; font-weight: normal; }
+    .ph .sp { margin-left: auto; }
+
+    input, textarea, select { font-family: inherit; }
+    .in, .ta, .sel {
+      width: 100%; background: #1b1b1d; border: 1px solid #3a3a3a; color: #ddd;
+      border-radius: 6px; padding: 7px 9px; font-size: 12.5px; outline: none;
+    }
+    .in:focus, .ta:focus, .sel:focus { border-color: #0e639c; }
+    .ta { resize: vertical; line-height: 1.7; }
+    .lbl { font-size: 11.5px; color: #777; display: block; margin: 8px 0 4px; }
+
+    /* ---------- 场地 ---------- */
+    .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .preset { padding: 5px 10px; border-radius: 16px; font-size: 11.5px; background: #1b1b1d; border: 1px solid #333; color: #999; cursor: pointer; }
+    .preset:hover { border-color: #0e639c; color: #cfe6f7; }
+    .preset.on { background: rgba(14,99,156,.2); border-color: #0e639c; color: #9fd2f5; }
+
+    /* ---------- 区域 ---------- */
+    .scene { background: #1b1b1d; border: 1px solid #333; border-left: 3px solid #444; border-radius: 8px; padding: 9px 10px; margin-bottom: 8px; position: relative; }
+    .scene.safe { border-left-color: #2ea043; }
+    .scene.warn { border-left-color: #d29922; }
+    .scene.dead { border-left-color: #ef232a; }
+    .scene .row { display: flex; gap: 6px; align-items: center; }
+    .scene .del, .rule .del, .esc .del, .ending .del { background: transparent; color: #555; padding: 2px 6px; font-size: 12px; }
+    .scene .del:hover, .rule .del:hover, .esc .del:hover, .ending .del:hover { color: #ff8a8a; background: transparent; }
+    .scene .name { flex: 1; font-weight: bold; color: #fff; background: transparent; border: none; padding: 2px 0; font-size: 13px; outline: none; }
+    .scene .risk { width: 96px; flex: 0 0 96px; }
+    .scene .desc { background: transparent; border: none; color: #999; font-size: 12px; padding: 3px 0; width: 100%; outline: none; min-height: 18px; }
+    .scene .meta { display: flex; gap: 8px; margin-top: 4px; }
+    .scene .meta input { flex: 1; min-width: 0; }
+    .scene .meta input { background: transparent; border: none; color: #6b7f8f; font-size: 11px; outline: none; padding: 0; }
+    .scene .meta input:first-child { flex: 1; }
+
+    /* ---------- 规则 ---------- */
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    .tab { padding: 5px 11px; border-radius: 16px; font-size: 12px; background: #1b1b1d; border: 1px solid #333; color: #999; cursor: pointer; }
+    .tab.on { background: rgba(14,99,156,.2); border-color: #0e639c; color: #9fd2f5; }
+    .tab .cnt { color: #666; font-size: 10.5px; margin-left: 3px; }
+
+    .rule { background: #1b1b1d; border: 1px solid #333; border-radius: 8px; padding: 9px 10px; margin-bottom: 8px; position: relative; }
+    .rule.t-true { border-left: 3px solid #2ea043; }
+    .rule.t-false { border-left: 3px solid #ef232a; }
+    .rule.t-unknown { border-left: 3px solid #555; }
+    .rule .head { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+    .rule .code { width: 92px; flex: 0 0 92px; color: #d29922; font-weight: bold; font-size: 11.5px; }
+    .rule .scope { flex: 1; }
+    .rule .when { flex: 1; }
+    .rule textarea { min-height: 46px; }
+    .rule .foot { display: flex; gap: 6px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
+    .rule .foot .in { flex: 1; min-width: 120px; }
+    .trust { display: flex; gap: 4px; }
+    .trust button { padding: 3px 9px; font-size: 11px; background: #2a2a2c; color: #999; border-radius: 12px; }
+    .trust button.on.true { background: rgba(46,160,67,.2); color: #9be3ad; }
+    .trust button.on.false { background: rgba(239,35,42,.18); color: #ff9d9d; }
+    .trust button.on.unknown { background: rgba(155,155,155,.18); color: #ccc; }
+
+    /* ---------- 逃脱 / 结局 ---------- */
+    .esc { background: #1b1b1d; border: 1px solid #333; border-radius: 8px; padding: 9px 10px; margin-bottom: 8px; }
+    .esc .head { display: flex; gap: 8px; align-items: center; }
+    .esc .head input[type="checkbox"] { width: 16px; height: 16px; accent-color: #2ea043; }
+    .esc .title { flex: 1; background: transparent; border: none; color: #fff; font-weight: bold; font-size: 13px; outline: none; }
+    .esc .done-text { text-decoration: line-through; opacity: .5; }
+
+    .ending { background: #1b1b1d; border: 1px solid #333; border-radius: 8px; padding: 9px 10px; margin-bottom: 8px; }
+    .ending .head { display: flex; gap: 6px; align-items: center; margin-bottom: 5px; }
+    .ending .name { flex: 1; background: transparent; border: none; color: #fff; font-weight: bold; font-size: 13px; outline: none; }
+    .ending .type { width: 104px; flex: 0 0 104px; }
+
+    /* ---------- 体检 ---------- */
+    .check { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; padding: 5px 0; border-bottom: 1px dashed #2c2c2c; line-height: 1.7; }
+    .check:last-child { border-bottom: none; }
+    .check .dot { flex: 0 0 8px; width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; }
+    .check.ok .dot { background: #2ea043; }
+    .check.warn .dot { background: #d29922; }
+    .check.bad .dot { background: #ef232a; }
+    .check.ok { color: #7f8a80; }
+    .check.warn { color: #d8c089; }
+    .check.bad { color: #ff9d9d; }
+
+    /* ---------- 空状态 ---------- */
+    .blank { margin-top: 18px; padding: 46px 24px; text-align: center; background: #242426; border: 1px dashed #3a3a3a; border-radius: 12px; }
+    .blank-i { font-size: 34px; }
+    .blank-t { color: #fff; font-size: 16px; font-weight: bold; margin-top: 10px; }
+    .blank-s { color: #888; font-size: 12.5px; line-height: 1.9; margin-top: 6px; }
+    .blank-a { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
+
+    /* ---------- 弹窗 ---------- */
+    .modal-mask { position: fixed; inset: 0; background: rgba(10,10,10,.7); display: flex; align-items: center; justify-content: center; z-index: 900; }
+    .modal { background: #242426; border: 1px solid #444; border-radius: 12px; padding: 22px; width: 430px; max-width: 92vw; }
+    .modal h3 { margin: 0 0 10px; color: #fff; font-size: 16px; }
+    .modal p { color: #999; font-size: 13px; line-height: 1.7; margin: 0 0 14px; }
+    .modal input { width: 100%; background: #1b1b1d; border: 1px solid #444; color: #fff; padding: 9px 11px; border-radius: 6px; font-size: 13px; outline: none; }
+    .modal .acts { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+
+    .modal.help { width: 760px; max-height: 85vh; display: flex; flex-direction: column; }
+    .help-body { overflow-y: auto; padding-right: 6px; }
+    .hs { margin-bottom: 14px; }
+    .hs-t { color: #9fd2f5; font-size: 13.5px; font-weight: bold; margin-bottom: 4px; }
+    .hs-d { color: #a9a9a9; font-size: 12.5px; line-height: 1.9; }
+    .hs-d b { color: #e3c98d; }
+    .hs-d i { color: #7fb3d5; font-style: normal; }
+    .hs-d code { background: #1b1b1d; border: 1px solid #333; border-radius: 4px; padding: 1px 5px; font-size: 11.5px; color: #9be3ad; }
+    .modal.help .acts { margin-top: 4px; padding-top: 12px; border-top: 1px solid #333; }
+
+    .toast { position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 10px); background: #262a31; border: 1px solid #0e639c; color: #cfe6f7; padding: 10px 18px; border-radius: 9px; font-size: 13px; opacity: 0; transition: .2s; pointer-events: none; z-index: 999; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast.err { border-color: #a82626; color: #ffb4b4; }
+
+    @media (max-width: 760px) {
+      html, body { overflow-x: hidden; width: 100%; }
+      .wrap { max-width: 100%; }
+      .scene-list { display: block; }
+      .scene { display: block; width: 100%; }
+      .scene .row { display: block; }
+      .scene .name, .scene .risk, .scene textarea, .scene .meta input {
+        width: 100% !important; max-width: 100%; min-width: 0; flex: none;
+      }
+      .scene .risk { margin: 6px 0; }
+      .scene .row .del { display: block; margin-left: auto; }
+      .link-list, .ll-row { width: 100%; max-width: 100%; }
+      .ll-kind, .ll-note { width: 100% !important; max-width: 100%; flex: none; }
+      .rule .head, .rule .foot { display: block; }
+      .rule .code, .rule .scope, .rule .when, .rule .foot .in { width: 100% !important; max-width: 100%; flex: none; margin-bottom: 6px; }
+      .ending .head { display: block; }
+      .ending .name, .ending .type { width: 100% !important; max-width: 100%; flex: none; }
+      .ending .type { margin: 6px 0; }
+      .tab-body, .panel { width: 100%; max-width: 100%; }
+      .room-insp .in, .room-insp .sel { width: 100% !important; max-width: 100%; flex: none; }
+      .ftab-in { width: 100%; flex: none; }
+      body { padding: 12px 12px 60px; }
+      .bar { gap: 6px; }
+      .bar select { min-width: 0; flex: 1 1 100%; }
+      .bar button { padding: 7px 12px; font-size: 12.5px; }
+      .panel, .scene, .rule, .esc, .ending, .link-list { max-width: 100%; }
+      .scene .row { flex-wrap: wrap; }
+      .scene .name { flex: 1 1 100%; }
+      .scene .risk { flex: 1 1 auto; width: auto; }
+      .scene .meta { flex-wrap: wrap; }
+      .rule .code, .ending .type { width: 84px; flex: 0 0 84px; }
+      .rule .head { flex-wrap: wrap; }
+      .rule .scope, .rule .when { flex: 1 1 100%; }
+      .ll-row { flex-wrap: wrap; }
+      .ll-kind { flex: 1 1 100px; width: auto; }
+      .tab-body { max-width: 100%; }
+      .floor-tabs, .plan-tools { gap: 5px; }
+      .plan-tools .mini { font-size: 11.5px; padding: 5px 9px; }
+    }
+  
+    /* 区域卡片：一行三个元素，删除按钮占位，不压下拉 */
+    .scene .row { display: flex; gap: 6px; align-items: center; }
+    .scene .row .del { flex: 0 0 auto; }
+    .scene { position: static; }
+
+    /* ---------- 平面图 ---------- */
+    .floor-tabs { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+    .ftab { padding: 5px 12px; border-radius: 16px; font-size: 12px; background: #1b1b1d; border: 1px solid #333; color: #999; cursor: pointer; }
+    .ftab.on { background: rgba(229,90,46,.16); border-color: #e55a2e; color: #ffb59b; }
+    .ftab-in { width: 120px; flex: 0 0 120px; }
+
+    .plan-tools { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+    .plan-tools .sub { color: #777; font-size: 12px; }
+
+    .plan-wrap { background: #161618; border: 1px solid #333; border-radius: 10px; padding: 8px; overflow: hidden; }
+    .plan { width: 100%; height: auto; display: block; touch-action: none; user-select: none; }
+    .plan .room { fill: rgba(90,125,153,.16); stroke: #4a6b85; stroke-width: 1.6; cursor: move; }
+    .plan .room.safe { fill: rgba(46,160,67,.14); stroke: #2ea043; }
+    .plan .room.warn { fill: rgba(210,153,34,.14); stroke: #d29922; }
+    .plan .room.dead { fill: rgba(239,35,42,.13); stroke: #ef232a; }
+    .plan .room { transition: fill .12s; }
+    .plan .sel-ring { fill: none; stroke: #e55a2e; stroke-width: 1.6; stroke-dasharray: 6 4; pointer-events: none; }
+    .plan .sel-size { fill: #e55a2e; font-size: 10.5px; font-family: 'Microsoft YaHei', sans-serif; }
+    .plan .room-label { fill: #dcdcdc; font-size: 12.5px; font-family: 'Microsoft YaHei', sans-serif; pointer-events: none; }
+    .plan .handle { fill: #e55a2e; stroke: #fff; stroke-width: 1.5; cursor: nwse-resize; }
+
+    .room-insp { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+    .room-insp .in { flex: 1; min-width: 140px; }
+    .room-insp .sel { width: 130px; flex: 0 0 130px; }
+    .room-insp .sub { color: #777; font-size: 11.5px; }
+
+    /* ---------- 功能分页 ---------- */
+    .tabs-main {
+      display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0 14px;
+      position: sticky; top: 0; z-index: 30; background: rgba(27,27,29,.94);
+      backdrop-filter: blur(6px); padding: 8px 0; border-bottom: 1px solid #262626;
+    }
+    .mtab {
+      background: #252526; border: 1px solid #333; color: #999; font-size: 12.5px;
+      padding: 7px 14px; border-radius: 8px; cursor: pointer; font-weight: normal;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .mtab:hover { border-color: #e55a2e; color: #ffb59b; }
+    .mtab.on { background: rgba(229,90,46,.16); border-color: #e55a2e; color: #ffb59b; font-weight: bold; }
+    .mtab .mt-ico { font-size: 13px; }
+    .mt-dot { color: #2ea043; font-size: 11px; }
+    .tab-body { max-width: 1000px; }
+    .tab-body .panel { margin-bottom: 14px; }
+    .tab-body .ph .sp { margin-left: auto; }
+
+    /* 区域页：两列排，别一列拉太长 */
+    .scene-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 900px) { .scene-list { grid-template-columns: 1fr; } }
+    .scene-list .scene { margin-bottom: 0; }
+
+    /* ---------- 连线 ---------- */
+    /* 命中区：必须「画了」才收得到点击；opacity 0 仍然算 painted */
+    .plan-links .link-hit { stroke: #fff; stroke-opacity: 0; stroke-width: 22; pointer-events: stroke; cursor: pointer; }
+    .plan-links .link-line {
+      fill: none; stroke: #55707f; stroke-width: 7; stroke-linecap: round; opacity: .55;
+      pointer-events: none;
+    }
+    .plan-links .link-line.door { stroke: #8a8f98; stroke-width: 4; stroke-dasharray: 7 5; opacity: .7; }
+    .plan-links .link-line.stairs { stroke: #7f6ab0; stroke-width: 6; stroke-dasharray: 3 4; opacity: .7; }
+    .plan-links .link-line.locked { stroke: #ef232a; stroke-width: 5; stroke-dasharray: 8 6; opacity: .75; }
+    .plan-links .link-line.danger { stroke: #d29922; stroke-width: 6; stroke-dasharray: 2 5; opacity: .75; }
+    .plan-links .link-line.sel { stroke: #e55a2e; stroke-width: 9; opacity: .95; }
+    .link-insp { border-top: 1px dashed #333; padding-top: 10px; }
+
+    .plan-tools .mini.active { background: #e55a2e; color: #fff; }
+    html .link-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11px; color: #777; margin-top: 8px; }
+    .link-legend i { display: inline-block; width: 18px; height: 0; border-top-width: 3px; border-top-style: solid; margin-right: 5px; vertical-align: middle; }
+
+    /* ---------- 连线清单 ---------- */
+    .link-list { margin-top: 12px; background: #1b1b1d; border: 1px solid #333; border-radius: 8px; padding: 10px; }
+    .ll-head { font-size: 12.5px; color: #ccc; margin-bottom: 8px; }
+    .ll-head .sub { color: #777; font-size: 11.5px; }
+    .ll-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 6px 0; border-bottom: 1px dashed #2a2a2a; }
+    .ll-row:last-child { border-bottom: none; }
+    .ll-from, .ll-to { color: #ddd; font-size: 12.5px; min-width: 70px; }
+    .ll-arrow { color: #666; }
+    .ll-kind { width: 96px; flex: 0 0 96px; }
+    .ll-note { flex: 1; min-width: 120px; }
+</style>
+</head>
+<body>
+  <div id="app">
+    <div class="wrap">
+      <header>
+        <h2>🚪 规则怪谈工坊</h2>
+        <div class="sub">先定场地，再划区域，然后把规则一条条贴在墙上——最后想清楚：人怎么出去。</div>
+
+        <div class="bar">
+          <select v-model="currentId" @change="switchStory">
+            <option value="">（未选择故事）</option>
+            <option v-for="s in data.stories" :key="s.id" :value="s.id">{{ s.title || '未命名故事' }}</option>
+          </select>
+          <button class="secondary" @click="newStory">＋ 新故事</button>
+          <button class="secondary" @click="renameStory">✏️ 改名</button>
+          <button class="danger" @click="delStory">🗑️ 删除</button>
+          <button class="success" @click="save">💾 保存</button>
+          <button class="secondary" @click="showHelp = true">📖 教程</button>
+          <button class="secondary" @click="loadExample">📚 载入示例</button>
+          <span class="sub" v-if="dirty">（有未保存的改动）</span>
+        </div>
+      </header>
+
+      <!-- 未选择 -->
+      <div class="blank" v-if="!hasSel">
+        <div class="blank-i">🚪</div>
+        <div class="blank-t">还没有选择故事</div>
+        <div class="blank-s">先在右上角「＋ 新故事」建一个，或者「📚 载入示例」看看两个完整案例长什么样。</div>
+        <div class="blank-a">
+          <button @click="newStory">＋ 新故事</button>
+          <button class="secondary" @click="loadExample">📚 载入示例</button>
+          <button class="secondary" @click="showHelp = true">📖 看教程</button>
+        </div>
+      </div>
+
+      <div v-else>
+        <!-- 步骤 -->
+        <!-- 功能分页：一次只显示一件事 -->
+        <div class="tabs-main">
+          <button class="mtab" v-for="t in TABS" :key="t.id"
+                  :class="{ on: tab === t.id, done: t.done }" @click="goTab(t.id)">
+            <span class="mt-ico">{{ t.icon }}</span>{{ t.name }}
+            <span class="mt-dot" v-if="t.done">✓</span>
+          </button>
+        </div>
+
+        <div class="tab-body">
+<section v-if="tab === 'place'" class="panel" id="sec-place">
+              <div class="ph">📍 场地 <span class="hint">先挑一个常见场景，再改</span></div>
+
+              <div class="presets">
+                <span class="preset" v-for="p in PRESETS" :key="p.id"
+                      :class="{ on: cur.settingType === p.id }" @click="applyPreset(p)">
+                  {{ p.icon }} {{ p.name }}
+                </span>
+              </div>
+
+              <label class="lbl">一句话核心（这地方为什么存在）</label>
+              <textarea class="ta" v-model="cur.premise" @input="dirty = true" rows="2"
+                        placeholder="例：这栋楼每晚 00:00 会多出一层，只有在那一层住过的人才知道规矩"></textarea>
+
+              <label class="lbl">场地说明（整体氛围、入住方式）</label>
+              <textarea class="ta" v-model="cur.settingNote" @input="dirty = true" rows="2"
+                        placeholder="例：1998 年建的老小区，七栋楼，没有物业，只有夜班门卫"></textarea>
+            </section>
+
+<section v-if="tab === 'scenes'" class="panel" id="sec-scenes">
+              <div class="ph">🗺️ 区域 / 房间
+                <span class="hint">人能在哪里活动</span>
+                <button class="mini sp" @click="addScene">＋ 区域</button>
+              </div>
+
+              <div class="scene-list">
+              <div class="scene" :class="sc.risk" v-for="sc in cur.scenes" :key="sc.id">
+                <div class="row">
+                  <input class="name" v-model="sc.name" @input="dirty = true" placeholder="区域名，如「三楼走廊」" />
+                  <select class="sel risk" v-model="sc.risk" @change="dirty = true">
+                    <option value="safe">安全</option>
+                    <option value="warn">危险</option>
+                    <option value="dead">致命</option>
+                  </select>
+                  <button class="del" @click="delScene(sc.id)">✕</button>
+                </div>
+                <textarea class="ta desc" v-model="sc.desc" @input="dirty = true" rows="2"
+                          placeholder="这里能看到什么、闻到什么、有什么不对劲"></textarea>
+                <div class="meta">
+                  <input v-model="sc.exit" @input="dirty = true" placeholder="出口 / 通向哪里" />
+                  <input v-model="sc.tip" @input="dirty = true" placeholder="隐藏细节" />
+                </div>
+              </div>
+
+              </div>
+              <div class="sub" v-if="!cur.scenes.length">还没有区域。点右上角「＋ 区域」加第一个。</div>
+            </section>
+
+<section v-if="tab === 'plan'" class="panel wide" id="sec-plan" style="margin-top:14px;">
+          <div class="ph">🏙️ 区域平面图 <span class="hint">拖方块摆位置，右下角小橙块拉大小</span>
+            <button class="mini sp" @click="addFloor">＋ 楼层</button>
+          </div>
+
+          <div class="floor-tabs">
+            <span class="ftab" v-for="(f, i) in cur.floors" :key="f.id"
+                  :class="{ on: f.id === activeFloorId }" @click="activeFloorId = f.id">
+              {{ f.name || ('F' + (i + 1)) }}
+            </span>
+            <button class="mini" v-if="activeFloor" @click="renameFloor">✏️ 改名</button>
+            <button class="mini" v-if="cur.floors.length > 1" @click="delFloor">删除本层</button>
+          </div>
+
+          <div class="plan-tools">
+            <button class="mini" @click="addRoom">＋ 房间</button>
+            <button class="mini" @click="autoLayout">按区域自动排</button>
+            <button class="mini" :class="{ active: linkMode }" @click="toggleLinkMode">
+              {{ linkMode ? '🔗 连线中…（点两个房间）' : '🔗 连线' }}
+            </button>
+            <button class="mini" v-if="linkMode" @click="linkMode = false; linkFrom = ''">取消连线</button>
+            <span class="sub">预设布局：</span>
+            <button class="mini" v-for="fp in FLOOR_PRESETS" :key="fp.id" @click="applyFloorPreset(fp)">{{ fp.name }}</button>
+          </div>
+
+          <div class="plan-wrap" v-if="activeFloor">
+            <svg class="plan" viewBox="0 0 800 520"
+                 @pointermove="onPointerMove" @pointerup="onPointerUp" @pointerleave="onPointerUp">
+              <defs>
+                <pattern id="rhGrid" width="20" height="20" patternUnits="userSpaceOnUse">
+                  <path d="M20 0 L0 0 0 20" fill="none" stroke="#232327" stroke-width="1" />
+                </pattern>
+              </defs>
+              <rect x="0" y="0" width="800" height="520" fill="url(#rhGrid)" />
+
+              <!-- 🔗 连线（走廊 / 门 / 楼梯 / 锁住） -->
+              <g class="plan-links">
+                <g v-for="lk in activeFloor.links" :key="lk.id">
+                  <line v-bind="linkEnds(lk)" class="link-hit" @click="selectedLinkId = lk.id" />
+                  <line v-bind="linkEnds(lk)" :class="['link-line', lk.kind, { sel: selectedLinkId === lk.id }]"
+                        @click="selectedLinkId = lk.id" />
+                </g>
+              </g>
+
+              <g v-for="rm in activeFloor.rooms" :key="rm.id">
+                <rect :x="rm.x" :y="rm.y" :width="rm.w" :height="rm.h" rx="6"
+                      :class="['room', rm.risk]"
+                      @pointerdown.prevent="startDrag($event, rm, 'move')"
+                      @click="onRoomClick(rm)" />
+                <text :x="rm.x + 10" :y="rm.y + 21" class="room-label">{{ rm.label }}</text>
+              </g>
+              <g v-if="selectedRoom">
+                <rect :x="selectedRoom.x - 4" :y="selectedRoom.y - 4"
+                      :width="selectedRoom.w + 8" :height="selectedRoom.h + 8" rx="9" class="sel-ring" />
+                <rect :x="selectedRoom.x + selectedRoom.w - 7" :y="selectedRoom.y + selectedRoom.h - 7"
+                      width="14" height="14" rx="3" class="handle"
+                      @pointerdown.prevent="startDrag($event, selectedRoom, 'resize')" />
+                <text :x="selectedRoom.x + 3" :y="selectedRoom.y - 10" class="sel-size">{{ Math.round(selectedRoom.w) }} × {{ Math.round(selectedRoom.h) }}</text>
+              </g>
+            </svg>
+            <div class="sub" v-if="activeFloor && !activeFloor.rooms.length" style="text-align:center; padding:8px; color:#666;">
+              这一层还是空的：点「＋ 房间」或选一个预设布局。
+            </div>
+          </div>
+
+          <!-- 🔗 连线清单：画布上点不准也没关系，这里一定能删 -->
+          <div class="link-list" v-if="activeFloor && (activeFloor.links || []).length">
+            <div class="ll-head">🔗 连线清单 <span class="sub">共 {{ activeFloor.links.length }} 条</span></div>
+            <div class="ll-row" v-for="lk in activeFloor.links" :key="lk.id">
+              <span class="ll-from">{{ roomName(lk.from) }}</span>
+              <span class="ll-arrow">—</span>
+              <span class="ll-to">{{ roomName(lk.to) }}</span>
+              <select class="in ll-kind" v-model="lk.kind" @change="dirty = true">
+                <option value="corridor">走廊</option>
+                <option value="door">门</option>
+                <option value="stairs">楼梯</option>
+                <option value="locked">锁住</option>
+                <option value="danger">危险</option>
+              </select>
+              <input class="in ll-note" v-model="lk.note" @input="dirty = true" placeholder="备注（可空）" />
+              <button class="mini" @click="delLink(lk.id)">删除</button>
+            </div>
+          </div>
+
+          <div class="room-insp link-insp" v-if="selectedLink">
+            <span class="sub">连线：{{ roomName(selectedLink.from) }} — {{ roomName(selectedLink.to) }}</span>
+            <select class="sel" v-model="selectedLink.kind" @change="dirty = true">
+              <option value="corridor">走廊（可通行）</option>
+              <option value="door">门</option>
+              <option value="stairs">楼梯</option>
+              <option value="locked">锁住的通道</option>
+              <option value="danger">危险通道</option>
+            </select>
+            <input class="in" v-model="selectedLink.note" @input="dirty = true" placeholder="备注：比如「只能一个人过」" />
+            <button class="mini" @click="delLink(selectedLink.id)">删除这条连线</button>
+          </div>
+
+          <div class="room-insp" v-if="selectedRoom && !selectedLink">
+            <input class="in" v-model="selectedRoom.label" @input="dirty = true" placeholder="房间名" />
+            <select class="sel" v-model="selectedRoom.risk" @change="dirty = true">
+              <option value="safe">安全</option>
+              <option value="warn">危险</option>
+              <option value="dead">致命</option>
+            </select>
+            <select class="sel" v-model="selectedRoom.sceneId" @change="dirty = true">
+              <option value="">（不关联区域）</option>
+              <option v-for="sc in cur.scenes" :key="sc.id" :value="sc.id">{{ sc.name || '未命名区域' }}</option>
+            </select>
+            <span class="sub">x {{ Math.round(selectedRoom.x) }} · y {{ Math.round(selectedRoom.y) }} · {{ Math.round(selectedRoom.w) }}×{{ Math.round(selectedRoom.h) }}</span>
+            <button class="mini" @click="delRoom(selectedRoom.id)">删除这个房间</button>
+          </div>
+        </section>
+
+<section v-if="tab === 'rules'" class="panel" id="sec-rules">
+              <div class="ph">📜 规则 <span class="hint">总规则 / 分区 / 一天一次 / 隐藏</span>
+                <button class="mini sp" @click="addRule(activeTab)">＋ 规则</button>
+              </div>
+
+              <div class="tabs">
+                <span class="tab" v-for="t in RULE_TYPES" :key="t.id"
+                      :class="{ on: activeTab === t.id }" @click="activeTab = t.id">
+                  {{ t.icon }} {{ t.name }}<span class="cnt">{{ rulesOf(t.id).length }}</span>
+                </span>
+              </div>
+
+              <div class="rule" :class="'t-' + r.trust" v-for="r in rulesOf(activeTab)" :key="r.id">
+                <div class="head">
+                  <input class="in code" v-model="r.code" @input="dirty = true" placeholder="编号" />
+                  <select class="sel scope" v-if="activeTab === 'zone'" v-model="r.sceneId" @change="dirty = true">
+                    <option value="">（选区域）</option>
+                    <option v-for="sc in cur.scenes" :key="sc.id" :value="sc.id">{{ sc.name || '未命名区域' }}</option>
+                  </select>
+                  <input class="in when" v-else-if="activeTab === 'timed'" v-model="r.when" @input="dirty = true" placeholder="什么时候，如「每天 00:00」「每晚 23:30」" />
+                  <button class="del" @click="delRule(r.id)">✕</button>
+                </div>
+
+                <textarea class="ta" v-model="r.text" @input="dirty = true" rows="2"
+                          placeholder="规则原文。用陈述句，像真的贴在墙上那样"></textarea>
+
+                <div class="foot">
+                  <input class="in" v-model="r.onBreak" @input="dirty = true" placeholder="违反后果（可不写）" />
+                  <div class="trust">
+                    <button :class="{ on: r.trust === 'true', true: true }" @click="setTrust(r, 'true')">真</button>
+                    <button :class="{ on: r.trust === 'false', false: true }" @click="setTrust(r, 'false')">假</button>
+                    <button :class="{ on: r.trust === 'unknown', unknown: true }" @click="setTrust(r, 'unknown')">存疑</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="sub" v-if="!rulesOf(activeTab).length">这一类还没有规则。</div>
+            </section>
+
+<section v-if="tab === 'escape'" class="panel" id="sec-escape">
+              <div class="ph">🚪 逃脱条件 <span class="hint">勾上 = 主角已经做到</span>
+                <button class="mini sp" @click="addEscape">＋ 条件</button>
+              </div>
+
+              <div class="esc" v-for="e in cur.escapes" :key="e.id">
+                <div class="head">
+                  <input type="checkbox" v-model="e.done" @change="dirty = true" />
+                  <input class="title" :class="{ 'done-text': e.done }" v-model="e.title" @input="dirty = true" placeholder="达成条件，如「拿到 302 的钥匙」" />
+                  <button class="del" @click="delEscape(e.id)">✕</button>
+                </div>
+                <textarea class="ta" v-model="e.steps" @input="dirty = true"
+                          :rows="Math.min(6, Math.max(2, (e.steps || '').split('\n').length + 1))"
+                          placeholder="具体步骤（怎么做到）"></textarea>
+                <input class="in" style="margin-top:5px;" v-model="e.needs" @input="dirty = true"
+                       placeholder="需要什么：物品 / 规则 / 人" />
+              </div>
+
+              <div class="sub" v-if="!cur.escapes.length">还没有逃脱条件。规则怪谈最怕「只吓人不给路」。</div>
+
+              <div v-if="cur.escapes.length" style="margin-top:10px; font-size:12px; color:#888;">
+                进度：{{ doneEscapes }} / {{ cur.escapes.length }}
+              </div>
+            </section>
+
+<section v-if="tab === 'endings'" class="panel" id="sec-endings">
+              <div class="ph">🎭 结局 <span class="hint">逃出去 / 死 / 变成这里的一部分</span>
+                <button class="mini sp" @click="addEnding">＋ 结局</button>
+              </div>
+
+              <div class="ending" v-for="en in cur.endings" :key="en.id">
+                <div class="head">
+                  <input class="name" v-model="en.name" @input="dirty = true" placeholder="结局名" />
+                  <select class="sel type" v-model="en.type" @change="dirty = true">
+                    <option value="escape">逃出</option>
+                    <option value="death">死亡</option>
+                    <option value="assimilate">同化</option>
+                    <option value="other">其他</option>
+                  </select>
+                  <button class="del" @click="delEnding(en.id)">✕</button>
+                </div>
+                <textarea class="ta" v-model="en.desc" @input="dirty = true"
+                          :rows="Math.min(9, Math.max(3, (en.desc || '').split('\n').length + 1))"
+                          placeholder="怎么走到这个结局：最后一步动作 → 第二天的一个细节 → 一句收尾"></textarea>
+              </div>
+            </section>
+
+<section v-if="tab === 'health'" class="panel">
+              <div class="ph">🩺 体检 <span class="hint">会随着你写实时更新</span></div>
+              <div class="check" :class="c.level" v-for="(c, i) in checks" :key="i">
+                <span class="dot"></span><span>{{ c.text }}</span>
+              </div>
+            </section>
+        </div>
+      </div>
+    </div>
+
+    <!-- 新建 / 改名 弹窗 -->
+    <div class="modal-mask" v-if="ask.show" @click.self="ask.show = false">
+      <div class="modal">
+        <h3>{{ ask.title }}</h3>
+        <p>{{ ask.tip }}</p>
+        <input v-model="ask.value" @keyup.enter="ask.ok()" :placeholder="ask.placeholder" />
+        <div class="acts">
+          <button class="secondary" @click="ask.show = false">取消</button>
+          <button @click="ask.ok()">确定</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 教程 -->
+    <div class="modal-mask" v-if="showHelp" @click.self="showHelp = false">
+      <div class="modal help">
+        <h3>📖 规则怪谈工坊 · 上手教程</h3>
+        <div class="help-body">
+          <div class="hs">
+            <div class="hs-t">⓪ 怎么用：一个功能一页</div>
+            <div class="hs-d">
+              顶部七页分开：<b>场地 → 区域 → 平面图 → 规则 → 逃脱 → 结局 → 体检</b>，点一下只显示一页，不会挤在一起。<br>
+              做完一页，那个 tab 上会出现 ✓；右下角「体检」随时看还缺什么。
+            </div>
+          </div>
+          <div class="hs">
+            <div class="hs-t">① 先定场地，别急着写规则</div>
+            <div class="hs-d">
+              规则怪谈的恐怖感来自「熟悉的地方不对劲」，所以场地越日常越好：<br>
+              <b>出租屋、老小区、夜间医院、寄宿学校、便利店、末班地铁、山间旅馆、闭馆图书馆</b>。<br>
+              点上面的预设会直接铺好区域骨架，比如「老小区」会给你单元门口 / 楼道 / 电梯 / 天台 / 地下车库 / 垃圾房 / 门卫室。
+            </div>
+          </div>
+          <div class="hs">
+            <div class="hs-t">② 划区域 + 画平面图</div>
+            <div class="hs-d">
+              每个区域标一个危险级：<b>安全</b>（可以睡）、<b>危险</b>（进去了要守规矩）、<b>致命</b>（进去基本回不来）。<br>
+              区域内写「看到什么」，出口写「通向哪」，隐藏细节写只有蹲下来才看得到的那种。<br>
+              写完区域切到「🏙️ 平面图」，点「按区域自动排」就铺成方块；也可以自己拖、自己加楼层，
+              用预设（走廊两侧 / 小区总览 / 单间户型 / 医院楼层 / 地铁站台）开局最快。<br>
+              摆好后点「🔗 连线」，依次点两个房间就连一条通道：默认是<b>走廊</b>，选中线后可以改成
+              <b>门 / 楼梯 / 锁住 / 危险通道</b>。这一步写完，读者才看得出「哪里能走过去、哪里根本过不去」。
+            </div>
+          </div>
+          <div class="hs">
+            <div class="hs-t">③ 四类规则，各管一段</div>
+            <div class="hs-d">
+              <b>总规则</b>：贴在门口、全楼通用，通常 1～5 条，是整个怪谈的骨架。<br>
+              <b>分区规则</b>：只管某一个区域。比如「本层电梯只能上行」。<br>
+              <b>一天一次</b>：定时触发。比如「每晚 00:00，把垃圾放在门口，听见敲门不要应」。<br>
+              <b>隐藏规则</b>：藏在纸条、背面、监控录像里，读者要自己拼。
+            </div>
+          </div>
+          <div class="hs">
+            <div class="hs-t">④ 真假规则：怪谈的灵魂是矛盾</div>
+            <div class="hs-d">
+              每条规则右边有 <b>真 / 假 / 存疑</b> 三个按钮：<br>
+              · <b>真</b>：照做能活<br>
+              · <b>假</b>：照做会死（最吓人的一种）<br>
+              · <b>存疑</b>：作者自己还没定，先挂着<br>
+              同一个区域里同时有「真」和「假」，体检会提醒你「这里有陷阱」——那就是读者该出事的地方。
+            </div>
+          </div>
+          <div class="hs">
+            <div class="hs-t">⑤ 逃脱条件：每条都要能「做到」</div>
+            <div class="hs-d">
+              写成可勾选的条件，别写「活着离开」这种空话。好条件长这样：<br>
+              <i>拿到 302 的钥匙 · 在 00:00 前进入电梯 · 带着铜铃走过三楼走廊</i><br>
+              右边填「需要什么」（物品 / 规则 / 人），写作时就是在布置道具。<br>
+              主角做到一条就勾一下，进度会走。
+            </div>
+          </div>
+          <div class="hs">
+            <div class="hs-t">⑥ 结局：先想好怎么收</div>
+            <div class="hs-d">
+              常见四类：<b>逃出</b>（活着但带走了什么）、<b>死亡</b>、<b>同化</b>（变成规则的一部分）、<b>其他</b>（留下 / 交换 / 循环）。<br>
+              建议至少写 2 个：一个好结局、一个坏结局，写的时候才知道往哪铺垫。<br>
+              <b>别写「他明白了什么」，要写「他做了什么、看到什么」</b>：<br>
+              <i>反例：他终于明白，这栋楼从来不止七层。</i><br>
+              <i>正例：00:47 他退到三楼，反手带上消防门。第二天数楼层，三楼上面直接是五楼——物业说，这楼从来只有六层。</i><br>
+              三段就够：最后一步动作 → 第二天的一个具体细节 → 一句不再解释的收尾。
+            </div>
+          </div>
+          <div class="hs">
+            <div class="hs-t">⑦ 体检会盯着你</div>
+            <div class="hs-d">
+              右下角实时检查：有没有核心句、区域够不够、是否一条总规则都没有、<b>有没有区域光有危险却没规则</b>、有没有逃脱条件、真假规则是否撞车。<br>
+              写歪了它会红，写顺了会一条条变绿。
+            </div>
+          </div>
+          <div class="hs">
+            <div class="hs-t">⑧ 数据存在哪</div>
+            <div class="hs-d">
+              存在本机 <code>library/规则怪谈/stories.json</code>，不进仓库、不随更新覆盖。<br>
+              换电脑时把 <code>library</code> 一起备份即可。
+            </div>
+          </div>
+        </div>
+        <div class="acts">
+          <button class="secondary" @click="showHelp = false">知道了</button>
+          <button @click="showHelp = false; loadExample()">📚 载入示例看看</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" :class="{ show: toastShow, err: toastErr }">{{ toastMsg }}</div>
+  </div>
+
+  <script>
+    const { createApp, ref, computed, onMounted } = Vue;
+    const API_BASE = (location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.protocol === 'file:')
+      ? 'http://localhost:3001/api'
+      : location.origin + '/api';
+
+    const uid = (p) => p + '_' + Math.random().toString(36).slice(2, 8);
+
+    const RULE_TYPES = [
+      { id: 'global', name: '总规则', icon: '📌' },
+      { id: 'zone', name: '分区规则', icon: '🚪' },
+      { id: 'timed', name: '一天一次', icon: '🕛' },
+      { id: 'hidden', name: '隐藏规则', icon: '🔍' }
+    ];
+
+    // 常见场地：点一下就铺好区域骨架
+    const PRESETS = [
+      { id: 'flat', icon: '🏢', name: '出租屋', scenes: ['玄关', '卧室', '卫生间', '厨房', '阳台', '楼道'] },
+      { id: 'block', icon: '🏘️', name: '老小区', scenes: ['单元门口', '三楼走廊', '电梯', '天台', '地下车库', '垃圾房', '门卫室'] },
+      { id: 'hospital', icon: '🏥', name: '夜间医院', scenes: ['挂号大厅', '走廊', '病房', '护士站', '药房', '太平间', '电梯'] },
+      { id: 'school', icon: '🏫', name: '寄宿学校', scenes: ['教室', '宿舍', '水房', '食堂', '操场', '图书馆', '后山'] },
+      { id: 'store', icon: '🏪', name: '便利店', scenes: ['店面', '仓库', '员工休息室', '冷柜区', '后巷', '员工厕所'] },
+      { id: 'metro', icon: '🚇', name: '末班地铁', scenes: ['站台', '车厢', '换乘通道', '闸机口', '隧道口', '控制室'] },
+      { id: 'hotel', icon: '🏨', name: '山间旅馆', scenes: ['前台', '客房', '走廊', '餐厅', '锅炉房', '地下室'] },
+      { id: 'library', icon: '📚', name: '闭馆图书馆', scenes: ['借阅区', '书库', '自习室', '办公室', '储藏间', '天井'] },
+      { id: 'elevator', icon: '🛗', name: '电梯', scenes: ['轿厢', '一层门厅', '顶层按钮', '井道'] },
+      { id: 'own', icon: '✏️', name: '自定义', scenes: [] }
+    ];
+
+    // 🏙️ 楼层布局预设（坐标是 800×520 画布里的像素）
+    const FLOOR_PRESETS = [
+      {
+        id: 'corridor', name: '走廊两侧',
+        rooms: [
+          { label: '走廊', x: 90, y: 230, w: 620, h: 70, risk: 'safe' },
+          { label: '301', x: 90, y: 90, w: 140, h: 130, risk: 'safe' },
+          { label: '302', x: 250, y: 90, w: 140, h: 130, risk: 'safe' },
+          { label: '303', x: 410, y: 90, w: 140, h: 130, risk: 'warn' },
+          { label: '304', x: 570, y: 90, w: 140, h: 130, risk: 'warn' },
+          { label: '305', x: 90, y: 310, w: 140, h: 130, risk: 'dead' },
+          { label: '水房', x: 250, y: 310, w: 140, h: 130, risk: 'warn' },
+          { label: '电梯', x: 410, y: 310, w: 140, h: 130, risk: 'safe' },
+          { label: '楼梯', x: 570, y: 310, w: 140, h: 130, risk: 'safe' }
+        ]
+      },
+      {
+        id: 'compound', name: '小区总览',
+        rooms: [
+          { label: '小区大门', x: 340, y: 430, w: 130, h: 60, risk: 'safe' },
+          { label: '门卫室', x: 480, y: 430, w: 90, h: 60, risk: 'safe' },
+          { label: '1 号楼', x: 60, y: 250, w: 150, h: 110, risk: 'safe' },
+          { label: '2 号楼', x: 240, y: 250, w: 150, h: 110, risk: 'warn' },
+          { label: '3 号楼', x: 420, y: 250, w: 150, h: 110, risk: 'warn' },
+          { label: '4 号楼', x: 600, y: 250, w: 150, h: 110, risk: 'dead' },
+          { label: '地下车库入口', x: 60, y: 400, w: 170, h: 60, risk: 'dead' },
+          { label: '垃圾房', x: 250, y: 400, w: 110, h: 60, risk: 'warn' },
+          { label: '小广场', x: 380, y: 120, w: 220, h: 90, risk: 'safe' }
+        ]
+      },
+      {
+        id: 'flat', name: '单间户型',
+        rooms: [
+          { label: '玄关', x: 60, y: 200, w: 100, h: 110, risk: 'safe' },
+          { label: '客厅', x: 170, y: 200, w: 240, h: 180, risk: 'safe' },
+          { label: '卧室', x: 420, y: 200, w: 200, h: 180, risk: 'safe' },
+          { label: '厨房', x: 170, y: 60, w: 150, h: 130, risk: 'warn' },
+          { label: '卫生间', x: 330, y: 60, w: 110, h: 130, risk: 'warn' },
+          { label: '阳台', x: 630, y: 200, w: 110, h: 180, risk: 'safe' }
+        ]
+      },
+      {
+        id: 'hospital', name: '医院楼层',
+        rooms: [
+          { label: '走廊', x: 80, y: 240, w: 640, h: 60, risk: 'warn' },
+          { label: '护士站', x: 330, y: 320, w: 140, h: 100, risk: 'safe' },
+          { label: '301 病房', x: 80, y: 100, w: 150, h: 130, risk: 'safe' },
+          { label: '302 病房', x: 240, y: 100, w: 150, h: 130, risk: 'warn' },
+          { label: '303 病房', x: 400, y: 100, w: 150, h: 130, risk: 'warn' },
+          { label: '药房', x: 560, y: 100, w: 160, h: 130, risk: 'dead' },
+          { label: '电梯', x: 80, y: 330, w: 120, h: 100, risk: 'safe' },
+          { label: '安全通道', x: 600, y: 330, w: 120, h: 100, risk: 'safe' }
+        ]
+      },
+      {
+        id: 'metro', name: '地铁站台',
+        rooms: [
+          { label: '站台', x: 70, y: 250, w: 660, h: 90, risk: 'warn' },
+          { label: '轨道', x: 70, y: 360, w: 660, h: 70, risk: 'dead' },
+          { label: '闸机口', x: 120, y: 100, w: 140, h: 110, risk: 'safe' },
+          { label: '换乘通道', x: 300, y: 100, w: 200, h: 110, risk: 'dead' },
+          { label: '控制室', x: 540, y: 100, w: 150, h: 110, risk: 'safe' }
+        ]
+      }
+    ];
+
+    const emptyStory = (title) => ({
+      id: uid('rh'),
+      title: title || '未命名故事',
+      premise: '',
+      settingType: '',
+      settingNote: '',
+      scenes: [],
+      rules: [],
+      escapes: [],
+      endings: [],
+      floors: [{ id: uid('fl'), name: '1F', rooms: [], links: [] }]
+    });
+
+    // ---------- 示例 ----------
+    const EXAMPLE_STORIES = [
+      {
+        title: '十七号楼',
+        premise: '这栋老楼每晚 00:00 会多出一层 4 楼，只有住过那层的人才知道规矩',
+        settingType: 'block',
+        settingNote: '1998 年建的七层老小区，没有物业，只有夜班门卫。电梯是后装的，只能到 1、3、5、6、7 层。',
+        scenes: [
+          { name: '单元门口', risk: 'safe', desc: '铁门上的告示被雨水泡花，只剩半张《住户须知》', exit: '通向小区主路', tip: '门禁刷卡记录里，4 楼从来没有人刷过' },
+          { name: '三楼走廊', risk: 'warn', desc: '声控灯永远慢半拍，走到 305 门口才会亮', exit: '楼梯 / 电梯间', tip: '305 的门牌被人抠掉了' },
+          { name: '电梯', risk: 'warn', desc: '轿厢里贴着三张不同年代的告示，互相矛盾', exit: '只能到 1、3、5、6、7 层', tip: '按 4 楼的按钮没有反应，但凌晨会自己亮' },
+          { name: '四楼', risk: 'dead', desc: '白天从楼梯往上数不到这一层，凌晨 00:00 才出现', exit: '只能在 00:47 前原路退回', tip: '这里的住户长得都很像同一个人' },
+          { name: '天台', risk: 'safe', desc: '有晾衣绳和旧水箱，是唯一能看清整栋楼的地方', exit: '铁门常锁，需要钥匙', tip: '从上面数楼层，是 6 层' },
+          { name: '地下车库', risk: 'dead', desc: '没有灯，车位编号从 B1 直接跳到 B4', exit: '只有一个坡道', tip: '车里的广播会传来楼上的脚步声' },
+          { name: '垃圾房', risk: 'safe', desc: '每天 22:00 有人来收，桶里偶尔有写着字的纸', exit: '通向单元门口', tip: '纸条上的字迹都是同一个人' }
+        ],
+        rules: [
+          { code: '总则 1', type: 'global', text: '本楼只有七层。如果你在楼梯上数到第八层，请立刻原路下楼，不要回头。', onBreak: '会有人在你身后叫你的名字', trust: 'true' },
+          { code: '总则 2', type: 'global', text: '电梯只有 1、3、5、6、7 层的按钮。4 楼的按钮不存在，请不要找它。', onBreak: '电梯会停在不存在的那一层', trust: 'true' },
+          { code: '总则 3', type: 'global', text: '夜里听到敲门，如果是三下，可以开门；如果是四下，请走到阳台等到天亮。', onBreak: '开门的人第二天会少一个', trust: 'true' },
+          { code: '补充 1', type: 'global', text: '所有住户都住在这里很久了，你可以相信他们说的时间。', onBreak: '', trust: 'false' },
+          { code: '3 楼 1', type: 'zone', sceneName: '三楼走廊', text: '三楼走廊的灯是声控的。如果灯一直亮着，说明走廊里不止你一个人。', onBreak: '不要停在 305 门口', trust: 'true' },
+          { code: '3 楼 2', type: 'zone', sceneName: '三楼走廊', text: '305 的住户很热情，你可以敲门借东西。', onBreak: '', trust: 'false' },
+          { code: '电梯 1', type: 'zone', sceneName: '电梯', text: '电梯里如果还有别人，请不要按你要去的楼层，等他先按。', onBreak: '你会到达他要去的地方', trust: 'true' },
+          { code: '天台 1', type: 'zone', sceneName: '天台', text: '天台的晾衣绳上，白衣服是给活人晾的，红衣服不是。', onBreak: '', trust: 'true' },
+          { code: '车库 1', type: 'zone', sceneName: '地下车库', text: '车库只有 B1 到 B3。如果你看到 B4，请不要把车停进去。', onBreak: '你的车会一直在那儿等你', trust: 'true' },
+          { code: '每日 1', type: 'timed', when: '每天 22:00', text: '把当天的垃圾放到垃圾房，桶盖一定要盖好。听到有人在里面翻东西，不要探头看。', onBreak: '第二天桶里会有你的东西', trust: 'true' },
+          { code: '每日 2', type: 'timed', when: '每天 00:00', text: '如果电梯自己亮了 4 楼，你可以上去看看，那里很安全。', onBreak: '', trust: 'false' },
+          { code: '隐藏 1', type: 'hidden', text: '（贴在电梯轿厢背面）真正的住户须知有八条，被撕掉的那条写着：不要相信任何自称门卫的人。', onBreak: '', trust: 'true' }
+        ],
+        escapes: [
+          { title: '拿到天台钥匙', steps: '在垃圾房的纸箱底部找到钥匙，22:00 收垃圾前取走', needs: '垃圾房 / 22:00 前', done: false },
+          { title: '在 00:47 前退回三楼', steps: '从四楼走楼梯，数到第七级台阶右转，不要回头', needs: '总则 1', done: false },
+          { title: '带着铜铃走过三楼走廊', steps: '铜铃在 305 门缝里，拿到后一路摇着走到楼梯口', needs: '3 楼规则 / 铜铃', done: false }
+        ],
+        endings: [
+          {
+            name: '天亮之后',
+            type: 'escape',
+            desc: '00:47，他退到三楼，反手带上了消防门。门后没有脚步声，只有电梯自己往下走的响动。\n' +
+              '第二天早上他下楼买早饭，站在楼道里数了一遍：三楼上面直接是五楼。物业说这栋楼从来只有六层，是他记错了。\n' +
+              '他没争。搬走那天，他在电梯里按了三次关门键，确认自己真的在一楼。'
+          },
+          {
+            name: '住进四楼',
+            type: 'assimilate',
+            desc: '他按下了那块不存在的按钮。轿厢没有动，门却开了——外面是四楼的走廊，灯是暖的。\n' +
+              '305 的门开着，里面坐着四个人在吃饭，抬起头时，每一张脸都有点像他。有人挪了挪凳子："今天轮到你下楼买菜了。"\n' +
+              '第二天，三楼 305 换了新门牌。搬家公司的人说，这户人家已经在这儿住了七年。'
+          },
+          {
+            name: '门卫',
+            type: 'other',
+            desc: '他用铜铃把夜班门卫引到楼梯口，抢下了那串钥匙和一本泛黄的登记簿。\n' +
+              '登记簿上写满了名字，一页一页，字迹全都一样，最后一页是空的。他坐进门卫室，在那页写下自己的名字。\n' +
+              '从那天起，每晚 00:00，他都能在监控里看见一个人从一楼往上数台阶——穿的衣服，和他今晚穿的一模一样。'
+          }
+        ]
+      },
+      {
+        title: '末班车',
+        premise: '23:47 之后的末班地铁，站台广播会念出乘客的名字，被念到的人不能上车',
+        settingType: 'metro',
+        settingNote: '三号线终点站，末班车 23:47。站台上只有四个人，指示牌上的站名每天都不一样。',
+        scenes: [
+          { name: '站台', risk: 'warn', desc: '风从隧道里吹出来，带着铁锈味', exit: '上车 / 出站', tip: '地上的黄线外面有脚印，方向是朝里的' },
+          { name: '车厢', risk: 'safe', desc: '灯管一闪一闪，座位是旧的绒布', exit: '下一站', tip: '车窗倒影里的人数比车厢里多一个' },
+          { name: '换乘通道', risk: 'dead', desc: '灯光是暖黄色的，尽头永远是同一面广告墙', exit: '没有出口', tip: '走过去的人会从另一头回来' },
+          { name: '闸机口', risk: 'warn', desc: '闸机吞票，不出声', exit: '出站', tip: '票根背面印着日期，永远是同一天' },
+          { name: '控制室', risk: 'safe', desc: '一排老式按钮，能停下列车', exit: '通往站台', tip: '值班表上只有一个名字，且是空的' }
+        ],
+        rules: [
+          { code: '总则 1', type: 'global', text: '请站在黄线以内等车。黄线以外站着的人，不要和他说话。', onBreak: '他会跟着你上车', trust: 'true' },
+          { code: '总则 2', type: 'global', text: '末班车只有三节车厢。如果你看到第四节，请不要上去。', onBreak: '', trust: 'true' },
+          { code: '总则 3', type: 'global', text: '广播念到名字的乘客请留在站台，等下一班车。', onBreak: '列车会带走你的一部分', trust: 'true' },
+          { code: '站台 1', type: 'zone', sceneName: '站台', text: '站台上的人数不会变。如果你数出第五个人，请重新数。', onBreak: '', trust: 'true' },
+          { code: '控制室 1', type: 'zone', sceneName: '控制室', text: '控制室的紧急停车按钮只在 23:47 前有效。', onBreak: '按钮会变成别的东西', trust: 'true' },
+          { code: '每日 1', type: 'timed', when: '每天 23:47', text: '列车进站时，请数一遍车厢节数，并在心里默念自己的名字三遍。', onBreak: '广播会替你念', trust: 'true' },
+          { code: '隐藏 1', type: 'hidden', text: '（票根背面）如果你听见广播念出自己的名字，说明你已经错过一次了。第二次，请不要下车。', onBreak: '', trust: 'true' }
+        ],
+        escapes: [
+          { title: '在 23:47 前按下停车键', steps: '跑到控制室，按下红色按钮，列车会停在隧道里', needs: '控制室 / 23:47 前', done: false },
+          { title: '背出自己的名字三次', steps: '在列车进站时默念，确保广播不会念到你', needs: '每日规则', done: false }
+        ],
+        endings: [
+          {
+            name: '下车',
+            type: 'escape',
+            desc: '列车在下一站停了。他下车时，站牌上写着「××路」，是他家楼下那一站。\n' +
+              '出站口的便利店还开着，店员问他怎么这么晚，他说加班。第二天他去查三号线的线路图，从头到尾没有这一站。\n' +
+              '后来他每天坐这趟车上班，再也没有在 23:47 之后坐过。'
+          },
+          {
+            name: '第四节车厢',
+            type: 'assimilate',
+            desc: '第四节车厢的门是从里面开的，没有人下车。他走进去，座位是空的，只有一排扶手上挂着旧车票。\n' +
+              '他坐下时，广播响了："下一站，请您报站。"他张了张嘴，发现自己知道该说什么。\n' +
+              '现在，每天晚上 23:47，站台上总有人在等他念出自己的名字。'
+          }
+        ]
+      }
+    ];
+
+    // 两个示例的平面图（含走廊连线）
+    const EXAMPLE_PLANS = {
+      '十七号楼': {
+        name: '小区总览',
+        rooms: [
+          { label: '单元门口', x: 60, y: 250, w: 150, h: 110, risk: 'safe' },
+          { label: '三楼走廊', x: 240, y: 250, w: 150, h: 110, risk: 'warn' },
+          { label: '电梯', x: 420, y: 250, w: 150, h: 110, risk: 'warn' },
+          { label: '四楼', x: 600, y: 250, w: 150, h: 110, risk: 'dead' },
+          { label: '天台', x: 240, y: 110, w: 150, h: 90, risk: 'safe' },
+          { label: '地下车库', x: 60, y: 400, w: 170, h: 60, risk: 'dead' },
+          { label: '垃圾房', x: 250, y: 400, w: 110, h: 60, risk: 'warn' }
+        ],
+        links: [
+          ['单元门口', '电梯', 'corridor'],
+          ['电梯', '三楼走廊', 'door'],
+          ['三楼走廊', '四楼', 'stairs'],
+          ['四楼', '天台', 'stairs'],
+          ['三楼走廊', '天台', 'stairs'],
+          ['单元门口', '地下车库', 'danger'],
+          ['单元门口', '垃圾房', 'corridor']
+        ]
+      },
+      '末班车': {
+        name: '站厅层',
+        rooms: [
+          { label: '站台', x: 70, y: 250, w: 660, h: 90, risk: 'warn' },
+          { label: '轨道', x: 70, y: 370, w: 660, h: 60, risk: 'dead' },
+          { label: '闸机口', x: 120, y: 100, w: 140, h: 110, risk: 'safe' },
+          { label: '换乘通道', x: 300, y: 100, w: 200, h: 110, risk: 'dead' },
+          { label: '控制室', x: 540, y: 100, w: 150, h: 110, risk: 'safe' }
+        ],
+        links: [
+          ['站台', '闸机口', 'corridor'],
+          ['站台', '控制室', 'door'],
+          ['闸机口', '换乘通道', 'danger'],
+          ['站台', '轨道', 'locked']
+        ]
+      }
+    };
+
+    // 把 label 形式的连线转成 fromLabel/toLabel（cloneStory 里再映射 id）
+    Object.keys(EXAMPLE_PLANS).forEach((k) => {
+      const pl = EXAMPLE_PLANS[k];
+      pl.links = (pl.links || []).map((x) => ({ fromLabel: x[0], toLabel: x[1], kind: x[2] || 'corridor', note: '' }));
+    });
+    EXAMPLE_STORIES.forEach((st) => {
+      if (!st.floors && EXAMPLE_PLANS[st.title]) st.floors = [EXAMPLE_PLANS[st.title]];
+    });
+
+    const cloneStory = (tpl) => {
+      const sceneId = {};
+      const st = {
+        id: uid('rh'),
+        title: tpl.title,
+        premise: tpl.premise || '',
+        settingType: tpl.settingType || '',
+        settingNote: tpl.settingNote || '',
+        scenes: (tpl.scenes || []).map((s) => {
+          const id = uid('sc');
+          sceneId[s.name] = id;
+          return { id, name: s.name, risk: s.risk || 'safe', desc: s.desc || '', exit: s.exit || '', tip: s.tip || '' };
+        }),
+        rules: (tpl.rules || []).map((r) => ({
+          id: uid('r'),
+          code: r.code || '',
+          type: r.type || 'global',
+          sceneId: r.sceneName ? (sceneId[r.sceneName] || '') : '',
+          when: r.when || '',
+          text: r.text || '',
+          onBreak: r.onBreak || '',
+          trust: r.trust || 'unknown'
+        })),
+        escapes: (tpl.escapes || []).map((e) => ({ id: uid('e'), title: e.title || '', steps: e.steps || '', needs: e.needs || '', done: !!e.done })),
+        endings: (tpl.endings || []).map((e) => ({ id: uid('en'), name: e.name || '', type: e.type || 'escape', desc: e.desc || '' })),
+        floors: (tpl.floors || []).map((f) => {
+          const rid = {};
+          const rooms = (f.rooms || []).map((rm) => {
+            const id = uid('rm');
+            rid[rm.label] = id;
+            return {
+              id, label: rm.label || '', x: rm.x || 40, y: rm.y || 40,
+              w: rm.w || 140, h: rm.h || 100, risk: rm.risk || 'safe',
+              sceneId: rm.sceneName ? (sceneId[rm.sceneName] || '') : (rm.sceneId || '')
+            };
+          });
+          return {
+            id: uid('fl'), name: f.name || '1F', rooms,
+            links: (f.links || []).map((l) => ({
+              id: uid('lk'),
+              from: rid[l.fromLabel] || rid[(f.rooms.find((r) => r.label === l.fromLabel) || {}).label] || '',
+              to: rid[l.toLabel] || '',
+              kind: l.kind || 'corridor',
+              note: l.note || ''
+            })).filter((l) => l.from && l.to)
+          };
+        })
+      };
+      if (!st.floors.length) st.floors = [{ id: uid('fl'), name: '1F', rooms: [], links: [] }];
+      return st;
+    };
+
+    const AppOptions = {
+      setup() {
+        const data = ref({ current: '', stories: [] });
+        const dirty = ref(false);
+        const activeTab = ref('global');   // 规则分类内的 tab
+        // 功能分页：一次只显示一件事；?tab=plan 之类可以直接打开某一页
+        const tabInit = (() => {
+          const m = /[?&]tab=([a-z]+)/.exec(location.search || '');
+          return m && ['place', 'scenes', 'plan', 'rules', 'escape', 'endings', 'health'].includes(m[1]) ? m[1] : 'place';
+        })();
+        const tab = ref(tabInit);
+        const showHelp = ref(/[?&]help=1/.test(location.search));
+        const toastMsg = ref('');
+        const toastShow = ref(false);
+        const toastErr = ref(false);
+        const ask = ref({ show: false, title: '', tip: '', value: '', placeholder: '', ok: () => {} });
+
+        const toast = (msg, isErr) => {
+          toastMsg.value = msg; toastErr.value = !!isErr; toastShow.value = true;
+          clearTimeout(toast._t); toast._t = setTimeout(() => { toastShow.value = false; }, 2200);
+        };
+
+        const BLANK = { id: '', title: '', premise: '', settingType: '', settingNote: '', scenes: [], rules: [], escapes: [], endings: [] };
+        const cur = computed(() => data.value.stories.find((s) => s.id === data.value.current) || BLANK);
+        const hasSel = computed(() => !!cur.value.id);
+        const currentId = computed({
+          get: () => (cur.value && cur.value.id) || '',
+          set: (v) => { data.value.current = v; }
+        });
+
+        const rulesOf = (type) => (cur.value.rules || []).filter((r) => r.type === type);
+        const doneEscapes = computed(() => (cur.value.escapes || []).filter((e) => e.done).length);
+        const sceneName = (id) => { const s = (cur.value.scenes || []).find((x) => x.id === id); return s ? (s.name || '未命名区域') : ''; };
+
+        // ---------- 步骤 ----------
+        const steps = computed(() => {
+          const c = cur.value;
+          return [
+            { id: 'place', label: '定场地', target: 'sec-place', done: !!(c.premise && c.premise.trim()), hint: '写一句核心' },
+            { id: 'scenes', label: '划区域', target: 'sec-scenes', done: (c.scenes || []).length >= 3, hint: '至少 3 个区域' },
+            { id: 'rules', label: '写规则', target: 'sec-rules', done: (c.rules || []).length >= 3, hint: '总则/分区/每日' },
+            { id: 'escape', label: '设逃脱', target: 'sec-escape', done: (c.escapes || []).length >= 1, hint: '至少 1 条能做的事' },
+            { id: 'ending', label: '排结局', target: 'sec-endings', done: (c.endings || []).length >= 1 }
+          ];
+        });
+
+        const gotoSection = (id) => { tab.value = id; };
+
+        // 切到平面图时，没有选中就选第一个，属性条才有内容
+        const goTab = (id) => {
+          tab.value = id;
+          if (id === 'plan') {
+            const f = activeFloor.value;
+            if (f && !selectedId.value && (f.rooms || []).length) selectedId.value = f.rooms[0].id;
+          }
+        };
+
+        // 七个功能页（顺序 = 写作顺序），done 用来打勾
+        const TABS = computed(() => {
+          const map = {};
+          for (const s of steps.value) map[s.id] = s.done;
+          return [
+            { id: 'place', icon: '📍', name: '场地', done: map.place },
+            { id: 'scenes', icon: '🗺️', name: '区域', done: map.scenes },
+            { id: 'plan', icon: '🏙️', name: '平面图', done: false },
+            { id: 'rules', icon: '📜', name: '规则', done: map.rules },
+            { id: 'escape', icon: '🚪', name: '逃脱', done: map.escape },
+            { id: 'endings', icon: '🎭', name: '结局', done: map.ending },
+            { id: 'health', icon: '🩺', name: '体检', done: false }
+          ];
+        });
+
+        // ---------- 体检 ----------
+        const CONTRADICT = {
+          must: ['必须', '一定要', '只能', '务必', '请务必'],
+          never: ['禁止', '不要', '不能', '切勿', '绝对不']
+        };
+        const bigrams = (s) => {
+          const out = new Set();
+          const t = String(s || '').replace(/[^\u4e00-\u9fa5a-zA-Z0-9]/g, '');
+          for (let i = 0; i < t.length - 1; i++) out.add(t.slice(i, i + 2));
+          return out;
+        };
+        const shared = (a, b) => { let n = 0; for (const x of a) if (b.has(x)) n++; return n; };
+
+        const checks = computed(() => {
+          const c = cur.value;
+          const out = [];
+          const push = (level, text) => out.push({ level, text });
+
+          push(c.premise && c.premise.trim() ? 'ok' : 'warn',
+            c.premise && c.premise.trim() ? '核心句已写：一句话说清这地方为什么存在。' : '还没有核心句（一句话说清这地方为什么存在）。');
+
+          const scenes = c.scenes || [];
+          push(scenes.length >= 3 ? 'ok' : 'warn', `区域数量：${scenes.length} 个${scenes.length >= 3 ? '' : '（建议至少 3 个，才有「走不出去」的感觉）'}`);
+
+          const globals = rulesOf('global');
+          push(globals.length >= 1 ? 'ok' : 'bad', globals.length ? `总规则 ${globals.length} 条。` : '一条总规则都没有——怪谈缺少骨架。');
+
+          // 有危险的区域却没有规则
+          const noRuleScenes = scenes.filter((s) => s.risk !== 'safe' && !(c.rules || []).some((r) => r.type === 'zone' && r.sceneId === s.id));
+          if (noRuleScenes.length) {
+            push('warn', `这些危险区域还没有分区规则：${noRuleScenes.map((s) => s.name || '未命名').join('、')}`);
+          } else if (scenes.length) {
+            push('ok', '所有危险区域都有分区规则。');
+          }
+
+          // 定时规则
+          const timed = rulesOf('timed');
+          push(timed.length ? 'ok' : 'warn', timed.length ? `定时规则 ${timed.length} 条。` : '还没有「一天一次」的规则，可以加一条固定时间的仪式。');
+
+          // 真假同区
+          const byScope = {};
+          for (const r of c.rules || []) {
+            const key = r.type === 'zone' ? ('z:' + r.sceneId) : ('g:' + r.type);
+            (byScope[key] = byScope[key] || []).push(r);
+          }
+          let trap = 0;
+          for (const k of Object.keys(byScope)) {
+            const arr = byScope[k];
+            if (arr.some((r) => r.trust === 'true') && arr.some((r) => r.trust === 'false')) trap++;
+          }
+          push(trap ? 'warn' : 'ok', trap ? `有 ${trap} 个区域同时存在「真规则」和「假规则」——这就是陷阱所在，记得让主角踩一次。` : '目前没有真假规则混在同一区。');
+
+          // 规则措辞冲突
+          let conflicts = 0;
+          for (const k of Object.keys(byScope)) {
+            const arr = byScope[k];
+            for (let i = 0; i < arr.length; i++) {
+              for (let j = i + 1; j < arr.length; j++) {
+                const a = arr[i], b = arr[j];
+                const ta = String(a.text || ''), tb = String(b.text || '');
+                const aMust = CONTRADICT.must.some((w) => ta.includes(w));
+                const bNever = CONTRADICT.never.some((w) => tb.includes(w));
+                const bMust = CONTRADICT.must.some((w) => tb.includes(w));
+                const aNever = CONTRADICT.never.some((w) => ta.includes(w));
+                if (((aMust && bNever) || (bMust && aNever)) && shared(bigrams(ta), bigrams(tb)) >= 2) conflicts++;
+              }
+            }
+          }
+          if (conflicts) push('warn', `检测到 ${conflicts} 处措辞可能打架的规则（一条「必须」、一条「不要」，且说的是同一件事），值得保留——但要确认是你故意的。`);
+
+          // 逃脱
+          const esc = c.escapes || [];
+          push(esc.length ? 'ok' : 'bad', esc.length ? `逃脱条件 ${esc.length} 条，已完成 ${doneEscapes.value} 条。` : '没有逃脱条件——只吓人不给路，读者会弃。');
+
+          // 结局
+          const ends = c.endings || [];
+          push(ends.length ? 'ok' : 'warn', ends.length ? `结局 ${ends.length} 个。` : '还没有结局，至少写一个好一个坏。');
+
+          return out;
+        });
+
+        // ---------- 🏙️ 平面图 ----------
+        const activeFloorId = ref('');
+        const selectedId = ref('');
+        const drag = ref(null);
+        const SVG_W = 800, SVG_H = 520, GRID = 8;
+
+        const activeFloor = computed(() => {
+          const fs = cur.value.floors || [];
+          return fs.find((f) => f.id === activeFloorId.value) || fs[0] || null;
+        });
+        const selectedRoom = computed(() => {
+          if (!activeFloor.value) return null;
+          return (activeFloor.value.rooms || []).find((r) => r.id === selectedId.value) || null;
+        });
+
+        const clampNum = (v, min, max) => Math.max(min, Math.min(max, v));
+        const snap = (v) => Math.round(v / GRID) * GRID;
+
+        const ensureFloors = () => {
+          const c = cur.value;
+          if (!Array.isArray(c.floors) || !c.floors.length) c.floors = [{ id: uid('fl'), name: '1F', rooms: [] }];
+          if (!activeFloorId.value || !c.floors.some((f) => f.id === activeFloorId.value)) {
+            activeFloorId.value = c.floors[0].id;
+          }
+          // 打开就是平面图时，顺手选中第一个房间，属性条才有东西
+          if (tab.value === 'plan' && !selectedId.value) {
+            const f = activeFloor.value;
+            if (f && (f.rooms || []).length) selectedId.value = f.rooms[0].id;
+          }
+        };
+
+        const addFloor = () => {
+          const c = cur.value;
+          const n = c.floors.length + 1;
+          const f = { id: uid('fl'), name: n + 'F', rooms: [], links: [] };
+          c.floors.push(f);
+          activeFloorId.value = f.id;
+          dirty.value = true;
+        };
+        const renameFloor = () => {
+          if (!activeFloor.value) return;
+          ask.value = {
+            show: true, title: '给这一层改名', tip: '比如 1F / 3F / B1 / 天台。',
+            value: activeFloor.value.name || '', placeholder: '楼层名',
+            ok: () => {
+              activeFloor.value.name = ask.value.value.trim() || activeFloor.value.name;
+              ask.value.show = false; dirty.value = true;
+            }
+          };
+        };
+
+        const delFloor = () => {
+          const c = cur.value;
+          if (c.floors.length <= 1) return toast('至少留一层', true);
+          c.floors = c.floors.filter((f) => f.id !== activeFloorId.value);
+          activeFloorId.value = c.floors[0].id;
+          selectedId.value = '';
+          dirty.value = true;
+        };
+
+        const addRoom = () => {
+          if (!activeFloor.value) return;
+          const rooms = activeFloor.value.rooms || (activeFloor.value.rooms = []);
+          const n = rooms.length;
+          const rm = {
+            id: uid('rm'), label: '新房间',
+            x: snap(60 + (n % 4) * 170), y: snap(60 + Math.floor(n / 4) * 140),
+            w: 150, h: 110, risk: 'safe', sceneId: ''
+          };
+          rooms.push(rm);
+          selectedId.value = rm.id;
+          dirty.value = true;
+        };
+        const delRoom = (id) => {
+          if (!activeFloor.value) return;
+          activeFloor.value.rooms = activeFloor.value.rooms.filter((r) => r.id !== id);
+          activeFloor.value.links = (activeFloor.value.links || []).filter((l) => l.from !== id && l.to !== id);
+          if (selectedId.value === id) selectedId.value = '';
+          dirty.value = true;
+        };
+
+        // 把「区域」按网格铺成方块
+        const autoLayout = () => {
+          if (!activeFloor.value) return;
+          const scenes = cur.value.scenes || [];
+          if (!scenes.length) return toast('还没有区域可以排', true);
+          const cols = 4;
+          activeFloor.value.rooms = scenes.map((sc, i) => ({
+            id: uid('rm'),
+            label: sc.name || '未命名',
+            x: snap(50 + (i % cols) * 180),
+            y: snap(50 + Math.floor(i / cols) * 150),
+            w: 160,
+            h: 120,
+            risk: sc.risk || 'safe',
+            sceneId: sc.id
+          }));
+          selectedId.value = '';
+          dirty.value = true;
+          toast('已按区域铺好 ' + scenes.length + ' 个方块');
+        };
+
+        const applyFloorPreset = (fp) => {
+          if (!activeFloor.value) return;
+          const rooms = fp.rooms.map((r) => ({
+            id: uid('rm'), label: r.label, x: r.x, y: r.y, w: r.w, h: r.h,
+            risk: r.risk || 'safe',
+            sceneId: (() => {
+              const sc = (cur.value.scenes || []).find((s) => (s.name || '') === r.label);
+              return sc ? sc.id : '';
+            })()
+          }));
+          activeFloor.value.rooms = rooms;
+          selectedId.value = '';
+          dirty.value = true;
+          toast('已套用「' + fp.name + '」');
+        };
+
+        const scaleOf = (ev) => {
+          const svg = ev.target && ev.target.ownerSVGElement ? ev.target.ownerSVGElement : (ev.currentTarget || null);
+          const el = svg || (ev.target && ev.target.closest ? ev.target.closest('svg') : null);
+          if (!el) return 1;
+          const r = el.getBoundingClientRect();
+          return r.width ? (SVG_W / r.width) : 1;
+        };
+
+        // ---------- 🔗 连线 ----------
+        const linkMode = ref(false);
+        const linkFrom = ref('');
+        const selectedLinkId = ref('');
+
+        const roomById = (id) => {
+          const f = activeFloor.value;
+          if (!f) return null;
+          return (f.rooms || []).find((r) => r.id === id) || null;
+        };
+        const roomCenter = (id) => {
+          const r = roomById(id);
+          if (!r) return { x: 0, y: 0 };
+          return { x: r.x + r.w / 2, y: r.y + r.h / 2 };
+        };
+        const roomName = (id) => { const r = roomById(id); return r ? (r.label || '未命名') : '？'; };
+
+        // 从房间中心朝目标点走，落在矩形边框上的那个点（这样线不会穿过房间）
+        const edgePoint = (r, tx, ty) => {
+          const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+          const dx = tx - cx, dy = ty - cy;
+          if (!dx && !dy) return { x: cx, y: cy };
+          const hw = r.w / 2, hh = r.h / 2;
+          const tx1 = dx ? hw / Math.abs(dx) : Infinity;
+          const ty1 = dy ? hh / Math.abs(dy) : Infinity;
+          const k = Math.min(tx1, ty1);
+          return { x: cx + dx * k, y: cy + dy * k };
+        };
+
+        const linkEnds = (lk) => {
+          const a = roomById(lk.from), b = roomById(lk.to);
+          if (!a || !b) return { x1: 0, y1: 0, x2: 0, y2: 0 };
+          const ac = { x: a.x + a.w / 2, y: a.y + a.h / 2 };
+          const bc = { x: b.x + b.w / 2, y: b.y + b.h / 2 };
+          const p1 = edgePoint(a, bc.x, bc.y);
+          const p2 = edgePoint(b, ac.x, ac.y);
+          return { x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y };
+        };
+
+        const selectedLink = computed(() => {
+          const f = activeFloor.value;
+          if (!f) return null;
+          return (f.links || []).find((l) => l.id === selectedLinkId.value) || null;
+        });
+
+        const toggleLinkMode = () => {
+          linkMode.value = !linkMode.value;
+          linkFrom.value = '';
+          if (linkMode.value) selectedLinkId.value = '';
+        };
+
+        const onRoomClick = (rm) => {
+          if (!linkMode.value) {
+            selectedId.value = rm.id;
+            selectedLinkId.value = '';
+            return;
+          }
+          if (!linkFrom.value) {
+            linkFrom.value = rm.id;
+            selectedId.value = rm.id;
+            toast('起点：' + (rm.label || '未命名') + '，再点一个房间');
+            return;
+          }
+          if (linkFrom.value === rm.id) return (linkFrom.value = '');
+          const f = activeFloor.value;
+          const dup = (f.links || []).some((l) =>
+            (l.from === linkFrom.value && l.to === rm.id) || (l.from === rm.id && l.to === linkFrom.value));
+          if (dup) { toast('这两个房间已经连过了', true); linkFrom.value = ''; return; }
+          const lk = { id: uid('lk'), from: linkFrom.value, to: rm.id, kind: 'corridor', note: '' };
+          f.links.push(lk);
+          linkFrom.value = '';
+          selectedLinkId.value = lk.id;
+          selectedId.value = '';
+          dirty.value = true;
+          toast('已连线（默认走廊，可在下面改类型）');
+        };
+
+        const delLink = (id) => {
+          const f = activeFloor.value;
+          if (!f) return;
+          f.links = (f.links || []).filter((l) => l.id !== id);
+          if (selectedLinkId.value === id) selectedLinkId.value = '';
+          dirty.value = true;
+        };
+
+        const startDrag = (ev, room, mode) => {
+          if (linkMode.value) return;   // 连线模式下不拖拽
+          selectedId.value = room.id;
+          drag.value = {
+            id: room.id, mode: mode,
+            startX: ev.clientX, startY: ev.clientY,
+            ox: room.x, oy: room.y, ow: room.w, oh: room.h,
+            scale: scaleOf(ev)
+          };
+        };
+
+        const onPointerMove = (ev) => {
+          const d = drag.value;
+          if (!d || !activeFloor.value) return;
+          const room = (activeFloor.value.rooms || []).find((r) => r.id === d.id);
+          if (!room) return;
+          const dx = (ev.clientX - d.startX) * d.scale;
+          const dy = (ev.clientY - d.startY) * d.scale;
+          if (d.mode === 'move') {
+            room.x = snap(clampNum(d.ox + dx, 0, SVG_W - room.w));
+            room.y = snap(clampNum(d.oy + dy, 0, SVG_H - room.h));
+          } else {
+            room.w = snap(clampNum(d.ow + dx, 60, SVG_W - room.x));
+            room.h = snap(clampNum(d.oh + dy, 50, SVG_H - room.y));
+          }
+          dirty.value = true;
+        };
+        const onPointerUp = () => { drag.value = null; };
+
+        // ---------- 增删改 ----------
+        const addScene = () => {
+          cur.value.scenes.push({ id: uid('sc'), name: '', risk: 'safe', desc: '', exit: '', tip: '' });
+          dirty.value = true;
+        };
+        const delScene = (id) => {
+          cur.value.scenes = cur.value.scenes.filter((s) => s.id !== id);
+          cur.value.rules.forEach((r) => { if (r.sceneId === id) r.sceneId = ''; });
+          dirty.value = true;
+        };
+        const applyPreset = (p) => {
+          cur.value.settingType = p.id;
+          if (!p.scenes.length) return (dirty.value = true);
+          if (cur.value.scenes.length) {
+            ask.value = {
+              show: true, title: '套用「' + p.name + '」场地',
+              tip: '这会用预设区域替换现在的区域列表（规则不会丢，但绑定的区域会清空）。继续吗？',
+              value: '替换', placeholder: '',
+              ok: () => {
+                cur.value.scenes = p.scenes.map((n) => ({ id: uid('sc'), name: n, risk: 'safe', desc: '', exit: '', tip: '' }));
+                cur.value.rules.forEach((r) => { if (r.type === 'zone') r.sceneId = ''; });
+                ask.value.show = false; dirty.value = true;
+              }
+            };
+          } else {
+            cur.value.scenes = p.scenes.map((n) => ({ id: uid('sc'), name: n, risk: 'safe', desc: '', exit: '', tip: '' }));
+            dirty.value = true;
+          }
+        };
+
+        const nextCode = (type) => {
+          const arr = rulesOf(type);
+          const prefix = { global: '总则', zone: '分区', timed: '每日', hidden: '隐藏' }[type] || '规则';
+          return prefix + ' ' + (arr.length + 1);
+        };
+        const addRule = (type) => {
+          activeTab.value = type;
+          cur.value.rules.push({
+            id: uid('r'), code: nextCode(type), type: type,
+            sceneId: type === 'zone' ? ((cur.value.scenes[0] || {}).id || '') : '',
+            when: type === 'timed' ? '每天 00:00' : '',
+            text: '', onBreak: '', trust: type === 'hidden' ? 'true' : 'unknown'
+          });
+          dirty.value = true;
+        };
+        const delRule = (id) => { cur.value.rules = cur.value.rules.filter((r) => r.id !== id); dirty.value = true; };
+        const setTrust = (r, v) => { r.trust = v; dirty.value = true; };
+
+        const addEscape = () => { cur.value.escapes.push({ id: uid('e'), title: '', steps: '', needs: '', done: false }); dirty.value = true; };
+        const delEscape = (id) => { cur.value.escapes = cur.value.escapes.filter((e) => e.id !== id); dirty.value = true; };
+        const addEnding = () => { cur.value.endings.push({ id: uid('en'), name: '', type: 'escape', desc: '' }); dirty.value = true; };
+        const delEnding = (id) => { cur.value.endings = cur.value.endings.filter((e) => e.id !== id); dirty.value = true; };
+
+        // ---------- 故事管理 ----------
+        const newStory = () => {
+          ask.value = {
+            show: true, title: '新建故事', tip: '给这栋楼 / 这趟车起个名字。', value: '', placeholder: '故事名',
+            ok: () => {
+              const s = emptyStory(ask.value.value.trim() || '未命名故事');
+              data.value.stories.push(s);
+              data.value.current = s.id;
+              ask.value.show = false; dirty.value = true;
+              activeFloorId.value = '';
+              ensureFloors();
+              toast('已新建');
+            }
+          };
+        };
+        const renameStory = () => {
+          ask.value = {
+            show: true, title: '改故事名', tip: '换个好记的。', value: cur.value.title || '', placeholder: '故事名',
+            ok: () => {
+              cur.value.title = ask.value.value.trim() || '未命名故事';
+              ask.value.show = false; dirty.value = true;
+            }
+          };
+        };
+        const delStory = () => {
+          const id = cur.value.id, name = cur.value.title;
+          ask.value = {
+            show: true, title: '删除故事', tip: '确定删掉「' + name + '」吗？删了就找不回来了。', value: '删除', placeholder: '',
+            ok: () => {
+              data.value.stories = data.value.stories.filter((s) => s.id !== id);
+              data.value.current = '';
+              ask.value.show = false; dirty.value = true;
+              toast('已删除');
+            }
+          };
+        };
+        const switchStory = () => {
+          activeTab.value = 'global';
+          tab.value = 'place';
+          activeFloorId.value = '';
+          selectedId.value = '';
+          ensureFloors();
+        };
+
+        const loadExample = () => {
+          let added = 0;
+          for (const tpl of EXAMPLE_STORIES) {
+            if (data.value.stories.some((s) => s.title === tpl.title)) continue;
+            data.value.stories.push(cloneStory(tpl));
+            added++;
+          }
+          if (!added) return toast('示例已经在了，改个名再改吧');
+          data.value.current = data.value.stories[data.value.stories.length - 1].id;
+          dirty.value = true;
+          activeFloorId.value = '';
+          ensureFloors();
+          toast('已载入 ' + added + ' 个示例');
+        };
+
+        // ---------- 存取 ----------
+        // 老数据没有 floors 时，按现有区域铺一层，保证平面图不空
+        const migrateFloors = () => {
+          for (const s of data.value.stories || []) {
+            if (Array.isArray(s.floors) && s.floors.length) continue;
+            const scenes = s.scenes || [];
+            s.floors = [{
+              id: uid('fl'), name: '1F', links: [],
+              rooms: scenes.map((sc, i) => ({
+                id: uid('rm'), label: sc.name || '未命名',
+                x: snap(50 + (i % 4) * 180), y: snap(50 + Math.floor(i / 4) * 150),
+                w: 160, h: 120, risk: sc.risk || 'safe', sceneId: sc.id
+              }))
+            }];
+          }
+        };
+
+        const load = async () => {
+          try {
+            const res = await fetch(`${API_BASE}/rules-horror?t=${Date.now()}`, { cache: 'no-store' });
+            const d = await res.json();
+            if (d && Array.isArray(d.stories) && d.stories.length) {
+              const hit = d.stories.find((s) => s.id === d.current);
+              data.value = { current: hit ? hit.id : '', stories: d.stories };
+            } else {
+              data.value = { current: '', stories: [] };
+            }
+          } catch (e) {
+            data.value = { current: '', stories: [] };
+          }
+          migrateFloors();
+          if (/[?&]example=1/.test(location.search)) loadExample();
+          else ensureFloors();
+        };
+
+        const save = async () => {
+          if (!data.value.stories.length) return toast('还没有故事，先建一个', true);
+          try {
+            const res = await fetch(`${API_BASE}/rules-horror`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(data.value)
+            });
+            const d = await res.json();
+            if (d.success) { dirty.value = false; toast('已保存'); }
+            else toast(d.error || '保存失败', true);
+          } catch (e) { toast('保存失败：' + e.message, true); }
+        };
+
+        onMounted(load);
+        window.addEventListener('beforeunload', (e) => { if (dirty.value) { e.preventDefault(); e.returnValue = ''; } });
+
+        return {
+          PRESETS, RULE_TYPES, data, cur, hasSel, currentId, dirty, activeTab, tab, TABS, goTab, showHelp,
+          rulesOf, doneEscapes, sceneName, steps, gotoSection, checks,
+          FLOOR_PRESETS, activeFloorId, activeFloor, selectedId, selectedRoom,
+          addFloor, delFloor, renameFloor, addRoom, delRoom, autoLayout, applyFloorPreset,
+          startDrag, onPointerMove, onPointerUp,
+          linkMode, linkFrom, selectedLinkId, selectedLink, roomCenter, roomName, roomById, linkEnds,
+          toggleLinkMode, onRoomClick, delLink,
+          addScene, delScene, applyPreset, addRule, delRule, setTrust,
+          addEscape, delEscape, addEnding, delEnding,
+          newStory, renameStory, delStory, switchStory, loadExample, save,
+          ask, toastMsg, toastShow, toastErr
+        };
+      }
+    };
+
+    createApp(AppOptions).mount('#app');
+  </script>
+</body>
+</html>

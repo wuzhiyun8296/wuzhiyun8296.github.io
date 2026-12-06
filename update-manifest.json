@@ -1,7 +1,7 @@
 {
-  "version": "20261127-220532",
-  "count": 69,
-  "totalBytes": 1366663,
+  "version": "20261206-190327",
+  "count": 71,
+  "totalBytes": 1480837,
   "files": [
     {
       "path": "admin.html",
@@ -65,8 +65,8 @@
     },
     {
       "path": "plugin/deduction.html",
-      "size": 49538,
-      "sha256": "6a2c112b349498e1bbbc2c7cf1610deb1900a6df8916364f0bebabb218014f05"
+      "size": 52902,
+      "sha256": "59c90ea814c651dae019398ed832ffac89d929b5be67e0609a3dc819f2946ab8"
     },
     {
       "path": "plugin/epoch-map.html",
@@ -134,6 +134,11 @@
       "sha256": "03e85cb4b17536f9830bc9eeff4683d4c73d9d999b9bbf5679302ad39829533a"
     },
     {
+      "path": "plugin/rules-horror.html",
+      "size": 89258,
+      "sha256": "17d9c18952d679ad76a60158a24faf5e721bad25d037077626ee2dcadca95d40"
+    },
+    {
       "path": "plugin/screenplay.html",
       "size": 23402,
       "sha256": "09202fb75297dae0b62cfecb9f4f2da3caac7dee3ab9acf14c38b79970764528"
@@ -175,8 +180,8 @@
     },
     {
       "path": "server.js",
-      "size": 249686,
-      "sha256": "4acce371a976657a696db5935d125cc2f39a34c717701245405d03355c6d3640"
+      "size": 251331,
+      "sha256": "550c88135fbe8df3ac52e2b0c255764450fc0b18c9b1caf355bacd1b0d336b20"
     },
     {
       "path": "start.bat",
@@ -195,8 +200,8 @@
     },
     {
       "path": "version.json",
-      "size": 110,
-      "sha256": "1589933772b4ab51fde882ae1d33df0de0ebac008147cf5d831aaec1d3f602dd"
+      "size": 191,
+      "sha256": "ecc09ba31ad598eae03c6cfe4388a9c2fc740bb3eb491d14c504c278493ea484"
     },
     {
       "path": "website/.vitepress/config.mjs",
@@ -245,8 +250,8 @@
     },
     {
       "path": "website/docs/components/NavCards.vue",
-      "size": 3538,
-      "sha256": "267026dd8b2a82855baa41a98e20e9ffa309f47b0089cf8b9dd01236839de31f"
+      "size": 3829,
+      "sha256": "72e7913573af19902f6255e78e89e3e2da215590b4bb5b7e7a74b29d5d7510f1"
     },
     {
       "path": "website/docs/components/TechBoard.vue",
@@ -275,8 +280,8 @@
     },
     {
       "path": "website/docs/deduction.md",
-      "size": 10773,
-      "sha256": "dfe58080cd29570172446ccf5fbf6d23b47f7668b2859dec140f556a8e98be7e"
+      "size": 12116,
+      "sha256": "74a9a8957f4109fb05eb4dae50074c30dc183ceb61396679055d665a4b45dca6"
     },
     {
       "path": "website/docs/epoch-map.md",
@@ -320,8 +325,13 @@
     },
     {
       "path": "website/docs/public/site-notice.json",
-      "size": 147,
-      "sha256": "348c96a81e1d19460f5c9b02005f68853fe3e2eba10168bc15d80e05b7633eb9"
+      "size": 228,
+      "sha256": "c70eb1fe1a37d7d661d2a7b9c47d44db7134e5f9bcd8e031c3dda1ad08635a44"
+    },
+    {
+      "path": "website/docs/rules-horror.md",
+      "size": 18111,
+      "sha256": "d4a8ea79c360a89ab83ff45df3bddf979b626ad3962989aeb7c4569632dc83a9"
     },
     {
       "path": "website/docs/tech-tree.md",

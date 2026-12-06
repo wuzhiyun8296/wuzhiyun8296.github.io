@@ -31,6 +31,14 @@
       </div>
     </a>
 
+    <a href="/rules-horror" class="nav-card">
+      <div class="nav-icon">🚪</div>
+      <div class="nav-content">
+        <h3>规则怪谈</h3>
+        <p>场地、区域、总规则与分区规则、逃脱条件与结局。默认遮住核心与真假规则。</p>
+      </div>
+    </a>
+
 
 
       <div v-if="navList.length === 0" class="tip">目前没有任何导航数据。</div>

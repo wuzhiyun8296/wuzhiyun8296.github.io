@@ -105,8 +105,29 @@
     .modal .acts { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
 
     @media (max-width: 760px) {
+      html, body { overflow-x: hidden; width: 100%; }
+      .wrap, .tab-body, .panel { width: 100%; max-width: 100%; }
+      .node-grid { display: block; }
+      .char-head { display: block; }
+      .char-head input, .char-head select { width: 100% !important; max-width: 100%; flex: none; margin-bottom: 6px; }
+      .char-head .x { margin-left: 0; }
+      .link-row { display: block; }
+      .link-row select, .link-row .arrow { width: 100%; }
+      .case-bar select { width: 100%; max-width: 100%; flex: 1 1 100%; }
+      .case-bar button { width: auto; flex: 0 1 auto; }
       body { padding: 12px 12px 50px; }
-      .case-bar select { min-width: 0; flex: 1; }
+      .case-bar { gap: 6px; }
+      .case-bar select { min-width: 0; flex: 1 1 100%; }
+      .case-bar button { padding: 7px 12px; font-size: 12.5px; }
+      .panel, .char-card, .node, .link, .esc, .ending { max-width: 100%; }
+      .char-head { flex-wrap: wrap; }
+      .char-head input { flex: 1 1 100px; min-width: 0; }
+      .char-head input[placeholder="他在追什么？"] { flex: 1 1 100%; }
+      .char-head .x { margin-left: 0; }
+      .knows { max-width: 100%; }
+      .node-grid, .node-grid .node { min-width: 0; }
+      .link-row { flex-wrap: wrap; }
+      .tab-body { max-width: 100%; }
       table.ev { font-size: 12px; }
     }
   
@@ -159,6 +180,29 @@
     .blank-t { color: #fff; font-size: 16px; font-weight: bold; margin-top: 10px; }
     .blank-s { color: #888; font-size: 12.5px; line-height: 1.9; margin-top: 6px; }
     .blank-a { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
+
+    /* ---------- 功能分页 ---------- */
+    .tabs-main {
+      display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0 14px;
+      position: sticky; top: 0; z-index: 30; background: rgba(30,30,30,.94);
+      backdrop-filter: blur(6px); padding: 8px 0; border-bottom: 1px solid #262626;
+    }
+    .mtab {
+      background: #252526; border: 1px solid #333; color: #999; font-size: 12.5px;
+      padding: 7px 14px; border-radius: 8px; cursor: pointer; font-weight: normal;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .mtab:hover { border-color: #0e639c; color: #cfe6f7; }
+    .mtab.on { background: rgba(14,99,156,.18); border-color: #0e639c; color: #9fd2f5; font-weight: bold; }
+    .mtab .mt-ico { font-size: 13px; }
+    .mt-dot { color: #2ea043; font-size: 11px; }
+    .tab-body { max-width: 1000px; }
+    .tab-body .panel { margin-bottom: 14px; }
+
+    /* 真相板：两列排，别一条龙拉太长 */
+    .node-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    @media (max-width: 900px) { .node-grid { grid-template-columns: 1fr; } }
+    .node-grid .node { margin-bottom: 0; }
 </style>
 </head>
 <body>
@@ -197,19 +241,17 @@
 
       <div v-else>
       <!-- 🧭 步骤导航：告诉用户接下来该干嘛，点一下就跳过去 -->
-      <div class="steps">
-        <div class="step" v-for="(s, i) in steps" :key="s.id"
-             :class="{ done: s.done, todo: !s.done && s.key }"
-             @click="gotoSection(s.target)">
-          <span class="step-n">{{ s.done ? '✓' : (i + 1) }}</span>
-          <span class="step-t">{{ s.label }}</span>
-          <span class="step-x" v-if="!s.done && s.hint">{{ s.hint }}</span>
-        </div>
+      <!-- 功能分页：一次只显示一件事 -->
+      <div class="tabs-main">
+        <button class="mtab" v-for="tb in TABS" :key="tb.id"
+                :class="{ on: tab === tb.id, done: tb.done }" @click="tab = tb.id">
+          <span class="mt-ico">{{ tb.icon }}</span>{{ tb.name }}
+          <span class="mt-dot" v-if="tb.done">✓</span>
+        </button>
       </div>
 
-      <div class="grid">
-        <!-- ============ 真相板 ============ -->
-        <section class="panel" id="sec-truth">
+      <div class="tab-body">
+<section v-if="tab === 'truth'" class="panel" id="sec-truth">
           <div class="ph">🧩 真相板 <span class="hint">自下而上：表象 → 线索 → 真相</span></div>
           <div class="muted" style="margin-bottom:10px;">
             底层逻辑：
@@ -226,17 +268,18 @@
               <button class="mini" style="margin-left:auto;" @click="addNode(t.id)">＋</button>
             </div>
 
+            <div class="node-grid">
             <div class="node" :class="['tier-' + t.id, { sel: selNode === n.id }]" v-for="n in nodesOf(t.id)" :key="n.id">
               <button class="x" @click="delNode(n.id)">✕</button>
               <input class="nl" v-model="n.label" @input="dirty = true" @focus="selNode = n.id" placeholder="给它起个名字，比如「船底的血」" />
               <textarea v-model="n.text" @input="dirty = true" rows="1" placeholder="具体内容：读者/角色能观察到什么"></textarea>
               <input class="ch" v-model="n.chapter" @input="dirty = true" placeholder="在第几章出现（可空）" />
             </div>
+            </div>
           </div>
         </section>
 
-        <!-- ============ 推理链 ============ -->
-        <section class="panel" id="sec-links">
+<section v-if="tab === 'links'" class="panel" id="sec-links">
           <div class="ph">⛓️ 推理链 <span class="hint">凑齐左边，就能推出右边</span></div>
           <div class="muted" style="margin-bottom:10px;">点一下左边的标签，把它加进/移出条件；右边选结论。</div>
 
@@ -260,8 +303,7 @@
           <div class="muted" style="margin-top:10px;">没有推理链也能用，只是「推演」里算不出主角能推出什么。</div>
         </section>
 
-        <!-- ============ 推演 ============ -->
-        <section class="panel">
+<section v-if="tab === 'derive'" class="panel">
           <div class="ph">🧠 推演 <span class="hint">按主角当前掌握的线索算</span></div>
 
           <div class="stat-line"><span>主角</span><b>{{ heroName }}</b></div>
@@ -304,10 +346,8 @@
             </div>
           </div>
         </section>
-      </div>
 
-      <!-- ============ 角色探索 ============ -->
-      <section class="panel wide" id="sec-chars" :class="{ 'need-attn': charsNeedAttn }">
+<section v-if="tab === 'chars'" class="panel wide" id="sec-chars" :class="{ 'need-attn': charsNeedAttn }">
         <div class="ph">👥 角色探索 <span class="hint">点亮 = 这个角色已经掌握；主角之外的人掌握得越多，越可能抢先或误导</span>
           <span class="attn-tip" v-if="charsNeedAttn">← 还没点亮任何线索，点下面的标签试试</span>
           <button class="mini" style="margin-left:auto;" @click="addChar">＋ 加角色</button>
@@ -337,8 +377,7 @@
         <div class="muted" v-if="!cur.chars.length">还没有角色，点右上角「＋ 加角色」。</div>
       </section>
 
-      <!-- ============ 干扰事件 ============ -->
-      <section class="panel wide" id="sec-events">
+<section v-if="tab === 'events'" class="panel wide" id="sec-events">
         <div class="ph">⚡ 干扰事件 <span class="hint">别人做的事如何影响主角：封锁线索 / 篡改证物 / 抢先一步 / 放假消息</span>
           <button class="mini" style="margin-left:auto;" @click="addEvent">＋ 加事件</button>
         </div>
@@ -382,6 +421,7 @@
         </div>
       </section>
       </div>
+      </div>
     </div>
 
     <!-- 教程 -->
@@ -389,6 +429,13 @@
       <div class="modal help">
         <h3>📖 推理设局台 · 上手教程</h3>
         <div class="help-body">
+          <div class="hs">
+            <div class="hs-t">⓪ 怎么用：一个功能一页</div>
+            <div class="hs-d">
+              顶部五页分开：<b>真相板 → 推理链 → 角色知情 → 干扰 → 推演</b>，点一下只显示一页。<br>
+              写完的页 tab 上会出现 ✓；「推演」是读的结果，会自动跟着变。
+            </div>
+          </div>
           <div class="hs">
             <div class="hs-t">① 先想清楚「底层逻辑」</div>
             <div class="hs-d">
@@ -589,6 +636,12 @@
         const data = ref({ current: '', cases: [] });
         const dirty = ref(false);
         const selNode = ref('');
+        // 功能分页：一次只显示一件事；?tab=derive 可以直接打开某一页
+        const tabInit = (() => {
+          const m = /[?&]tab=([a-z]+)/.exec(location.search || '');
+          return m && ['truth', 'links', 'derive', 'chars', 'events'].includes(m[1]) ? m[1] : 'truth';
+        })();
+        const tab = ref(tabInit);
         const toastMsg = ref('');
         const toastShow = ref(false);
         const toastErr = ref(false);
@@ -639,12 +692,20 @@
           ];
         });
 
-        const gotoSection = (id) => {
-          try {
-            const el = document.getElementById(id);
-            if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          } catch (e) {}
-        };
+        const gotoSection = (id) => { tab.value = id; };
+
+        // 五个功能页（按写作顺序），done 用来打勾
+        const TABS = computed(() => {
+          const map = {};
+          for (const s of steps.value) if (s.key) map[s.id] = s.done;
+          return [
+            { id: 'truth', icon: '🧩', name: '真相板', done: map.premise && map.nodes },
+            { id: 'links', icon: '⛓️', name: '推理链', done: map.links },
+            { id: 'chars', icon: '👥', name: '角色知情', done: map.chars },
+            { id: 'events', icon: '⚡', name: '干扰', done: false },
+            { id: 'derive', icon: '🧠', name: '推演', done: false }
+          ];
+        });
 
         // 角色区是否需要提醒（已加角色但还没分配任何知情）
         const charsNeedAttn = computed(() => {
@@ -821,7 +882,10 @@
             }
           };
         };
-        const switchCase = () => { selNode.value = ''; };
+        const switchCase = () => {
+          selNode.value = '';
+          tab.value = 'truth';
+        };
 
         // 📚 载入示例：同名已有就跳过，避免重复堆积
         const loadExample = () => {
@@ -881,7 +945,7 @@
         });
 
         return {
-          TIERS, data, cur, currentId, hasSelection, dirty, selNode,
+          TIERS, data, cur, currentId, hasSelection, dirty, selNode, tab, TABS,
           nodesOf, truthNodes, heroName, heroKnown, heroDerived, truthsOpen,
           needForTruth, nextConclusion, heroBlocked, charProgress, roleName, pct,
           addNode, delNode, addLink, delLink, toggleFrom, toggleKnow,
