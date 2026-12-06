@@ -1,7 +1,7 @@
 {
-  "version": "20261206-190327",
+  "version": "20261206-190348",
   "count": 71,
-  "totalBytes": 1480837,
+  "totalBytes": 1480789,
   "files": [
     {
       "path": "admin.html",
@@ -200,8 +200,8 @@
     },
     {
       "path": "version.json",
-      "size": 191,
-      "sha256": "ecc09ba31ad598eae03c6cfe4388a9c2fc740bb3eb491d14c504c278493ea484"
+      "size": 167,
+      "sha256": "ccd105ab27b6e75a7cb45c48512e11f72cd06eac0d29a075daebdecf480efa15"
     },
     {
       "path": "website/.vitepress/config.mjs",
@@ -325,8 +325,8 @@
     },
     {
       "path": "website/docs/public/site-notice.json",
-      "size": 228,
-      "sha256": "c70eb1fe1a37d7d661d2a7b9c47d44db7134e5f9bcd8e031c3dda1ad08635a44"
+      "size": 204,
+      "sha256": "9edf95a7cc6f556f998b537c3458b0ec1c6247228813ad81379976de83340420"
     },
     {
       "path": "website/docs/rules-horror.md",
