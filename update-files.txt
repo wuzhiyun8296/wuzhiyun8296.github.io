@@ -14,6 +14,7 @@ plugin/deduction.html
 plugin/epoch-map.html
 plugin/finance.html
 plugin/firewall.html
+plugin/geo.html
 plugin/github.html
 plugin/graph.html
 plugin/history.html
@@ -56,6 +57,7 @@ website/docs/components/WorldTreeRender.vue
 website/docs/deduction.md
 website/docs/epoch-map.md
 website/docs/finance.md
+website/docs/geo.md
 website/docs/graph.md
 website/docs/history.md
 website/docs/map.md

@@ -2686,6 +2686,9 @@ server_log.txt
 .trash/
 .history/
 client_error.log
+
+# 🔒 私人插件：只在本机后台用，不推送、不随更新外发
+plugin/character-score.html
 `;
     await fs.writeFile(gitignorePath, ignoreContent, 'utf-8');
 
@@ -3391,10 +3394,15 @@ const systemPluginMap = {
   'tech-tree': { name: '科技树', icon: '🌳' },
   'deduction': { name: '推理设局台', icon: '🔍' },
   'rules-horror': { name: '规则怪谈', icon: '🚪' },
+  'geo': { name: '城国设计台', icon: '🏛️' },
   'screenplay': { name: '剧本写作', icon: '🎬' },
   'diagnostic': { name: '环境检测', icon: '🩺' },
-  'article': { name: '文章编辑', icon: '📝' }
+  'article': { name: '世界观写作', icon: '📝' },
+  'character-score': { name: '人物塑造评分', icon: '🎯' }
 };
+
+// 🔒 私人插件：只在本机后台显示；文件名写进 .gitignore，不随推送 / 更新外发
+const PRIVATE_PLUGIN_IDS = ['character-score'];
 
 // 📱 手机版判定：存在 <id>.mobile.html，或主文件里写了 <meta name="mobile" content="ready">
 function hasMobileVersion(id) {
@@ -3973,6 +3981,385 @@ app.post('/api/deduction', async (req, res) => {
   }
 });
 
+// ================= 🏛️ 城国设计台（国家 / 城市） =================
+// 数据：library/地理设计/geo.json（跟着作者走，不进仓库）
+const GEO_DIR = path.join(LIBRARY_DIR, '地理设计');
+const GEO_FILE = path.join(GEO_DIR, 'geo.json');
+
+app.get('/api/geo', async (req, res) => {
+  try {
+    await fs.ensureDir(GEO_DIR);
+    if (!fs.existsSync(GEO_FILE)) return res.json({ success: true, currentNation: '', currentCity: '', nations: [], cities: [] });
+    const doc = await fs.readJson(GEO_FILE).catch(() => null);
+    if (!doc || typeof doc !== 'object') return res.json({ success: true, currentNation: '', currentCity: '', nations: [], cities: [] });
+    res.json({
+      success: true,
+      currentNation: String(doc.currentNation || ''),
+      currentCity: String(doc.currentCity || ''),
+      nations: Array.isArray(doc.nations) ? doc.nations : [],
+      cities: Array.isArray(doc.cities) ? doc.cities : []
+    });
+  } catch (e) {
+    res.status(500).json({ success: false, error: e.message });
+  }
+});
+
+app.post('/api/geo', async (req, res) => {
+  try {
+    const body = req.body || {};
+    if (!Array.isArray(body.nations) || !Array.isArray(body.cities)) {
+      return res.status(400).json({ success: false, error: '数据格式不对（需要 nations 和 cities 两个列表）' });
+    }
+    await fs.ensureDir(GEO_DIR);
+    await fs.writeJson(GEO_FILE, {
+      currentNation: String(body.currentNation || ''),
+      currentCity: String(body.currentCity || ''),
+      nations: body.nations.slice(0, 300),
+      cities: body.cities.slice(0, 600)
+    }, { spaces: 2 });
+    // 保存后顺手同步成「世界观写作」里的文档；同步失败不影响保存本身
+    let synced = null;
+    try { synced = await geoSyncDocs(); } catch (e) { synced = { error: e.message }; }
+    res.json({ success: true, synced });
+  } catch (e) {
+    res.status(500).json({ success: false, error: e.message });
+  }
+});
+
+// ---------- 📤 同步：把设计台里的国家 / 城市写成「世界观写作」里的文档 ----------
+// 产物（以国家「帝国」为例；每座城一个小目录；按 地图 › 域 › 区 分层，空层自动省略）：
+//   website/docs/帝国/国家名片.md
+//   website/docs/帝国/地图/地图总览.md
+//   website/docs/帝国/地图/西隆域/因特莱斯区/茵特莱斯城/概况.md、街区.md、关键地点.md
+//   website/docs/帝国/地图/西隆域/赛肯斯区/赛肯斯城/概况.md
+//   website/docs/帝国/法律/            （占位大目录，等你自己往里放文章）
+// 规则：单向同步（设计台 → 文档）。保存设计台时自动刷新；在写作里手改的内容，下次同步会被覆盖。
+// 只删「本插件上次生成、这次不再需要」的文件（记录在 library/地理设计/geoSync.json），绝不动用户自己的文档。
+const GEO_SYNC_FILE = path.join(GEO_DIR, 'geoSync.json');
+const GEO_LEGACY_REL = '世界观/城国志';          // 旧版同步位置：迁走后顺手清掉
+const GEO_PLACEHOLDER_DIRS = ['法律'];           // 国家下面先建好的空「大目录」
+const GEO_RESERVED = ['世界观', 'novel', 'components', 'public', 'assets', '.vitepress', 'index'];
+const GEO_NOTE = '> 📌 本文由后台「城国设计台」自动生成。要改内容请回设计台里改，直接在写作里改的部分会在下次同步时被覆盖。';
+const GEO_RADAR_NATION = ['军事', '经济', '宗教', '魔法', '民心', '外交'];
+const GEO_RADAR_CITY = ['治安', '商贸', '防御', '魔法', '交通', '繁华'];
+
+function geoHas(v) { return String(v == null ? '' : v).trim() !== ''; }
+function geoPlain(v) { return String(v == null ? '' : v).replace(/\r\n?/g, ' ').replace(/\s+/g, ' ').trim(); }
+function geoTxt(v) {
+  return String(v == null ? '' : v).replace(/\r\n?/g, '\n')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/\{\{/g, '&#123;&#123;').replace(/\n/g, '<br>');
+}
+function geoCell(v) { return geoTxt(v).replace(/\|/g, '\\|'); }
+function geoFileName(name, fallback) {
+  const s = geoPlain(name).replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-').replace(/^[.\s]+|[.\s]+$/g, '');
+  return (s || fallback).slice(0, 40);
+}
+function geoNum(v) { const n = Number(v); return isFinite(n) ? Math.max(0, Math.min(10, Math.round(n))) : 0; }
+function geoRadarLine(label, v) { return '- **' + label + '**　' + '█'.repeat(geoNum(v)) + '░'.repeat(10 - geoNum(v)) + ' ' + geoNum(v); }
+// 生成文档之间的互链：相对路径用尖括号包住，名字里带空格 / 括号也不会断
+function geoMdLink(label, rel) { return '[' + String(label).replace(/[\[\]]/g, '') + '](<' + String(rel).replace(/%/g, '%25').replace(/</g, '%3C').replace(/>/g, '%3E').replace(/\s/g, '%20') + '>)'; }
+function geoCityName(c) { return geoPlain(c.name) || '未命名城市'; }
+function geoCityDistricts(c) { return Array.isArray(c.districts) ? c.districts.filter((d) => d && (geoHas(d.name) || geoHas(d.note))) : []; }
+function geoCitySpots(c) { return Array.isArray(c.spots) ? c.spots.filter((s) => s && (geoHas(s.name) || geoHas(s.note))) : []; }
+
+function geoNationMd(n, entries) {
+  const name = geoPlain(n.name) || '未命名国家';
+  const L = ['# ' + (geoHas(n.icon) ? geoPlain(n.icon) + ' ' : '') + name, '', GEO_NOTE, ''];
+  if (geoHas(n.logline)) L.push('**一句话定位**：' + geoTxt(n.logline), '');
+  const rows = [];
+  const push = (k, v) => { if (geoHas(v)) rows.push('| ' + k + ' | ' + geoCell(v) + ' |'); };
+  push('政体', n.gov); push('首都', n.capital); push('人口', n.pop); push('主要种族', n.races); push('主体信仰', n.religion);
+  if (rows.length) L.push('## 国家名片', '', '| 项目 | 内容 |', '| --- | --- |', ...rows, '');
+  const radar = n.radar || {};
+  const lines = GEO_RADAR_NATION.filter((k) => geoHas(radar[k])).map((k) => geoRadarLine(k, radar[k]));
+  if (lines.length) L.push('## 实力六维（0–10）', '', ...lines, '');
+  if (geoHas(n.tension)) L.push('## 最大的隐患 / 内部矛盾', '', geoTxt(n.tension), '');
+  if (geoHas(n.resources)) L.push('## 资源与产业', '', geoTxt(n.resources), '');
+  if (geoHas(n.army)) L.push('## 军力', '', geoTxt(n.army), '');
+  if (geoHas(n.history)) L.push('## 历史沿革', '', geoTxt(n.history), '');
+  if (geoHas(n.free)) L.push('## 自由描述', '', geoTxt(n.free), '');
+  const rels = Array.isArray(n.relations) ? n.relations.filter((r) => r && (geoHas(r.to) || geoHas(r.kind) || geoHas(r.note))) : [];
+  if (rels.length) {
+    L.push('## 外交关系', '', '| 对象 | 关系 | 说明 |', '| --- | --- | --- |');
+    rels.forEach((r) => L.push('| ' + geoCell(r.to || '—') + ' | ' + geoCell(r.kind || '—') + ' | ' + geoCell(r.note || '') + ' |'));
+    L.push('');
+  }
+  if (entries.length) {
+    L.push('## 名下城市', '', '> 每座城市在 `地图/<域>/<区>/<城名>/` 里各有一个小目录：概况、街区、关键地点。没有填域或区的城市会直接放在上一层。', '');
+    entries.forEach(({ c, rel }) => {
+      const bits = [geoPlain(c.kind), geoPlain(c.pop)].filter(geoHas);
+      L.push('- ' + geoMdLink(geoCityName(c), './' + rel + '/概况') + (bits.length ? '（' + bits.join(' · ') + '）' : '') + (geoHas(c.position) ? '：' + geoTxt(c.position) : ''));
+    });
+    L.push('');
+  }
+  return L.join('\n');
+}
+
+function geoMapMd(n, entries) {
+  const name = geoPlain(n.name) || '未命名国家';
+  const L = ['# 🗺️ ' + name + ' · 地图总览', '', GEO_NOTE, ''];
+  if (!entries.length) { L.push('（' + name + '名下还没有写城市。）', ''); return L.join('\n'); }
+  // 按 域 › 区 分组，顺序跟着设计台里城市的先后走
+  const groups = [];
+  entries.forEach((e) => {
+    const r = geoPlain(e.c.region), a = geoPlain(e.c.area);
+    let g = groups.find((x) => x.r === r);
+    if (!g) { g = { r, areas: [] }; groups.push(g); }
+    let ar = g.areas.find((x) => x.a === a);
+    if (!ar) { ar = { a, list: [] }; g.areas.push(ar); }
+    ar.list.push(e);
+  });
+  groups.forEach((g) => {
+    L.push('## ' + (g.r || '未划入域'), '');
+    g.areas.forEach((ar) => {
+      if (ar.a) L.push('### ' + ar.a, '');
+      ar.list.forEach(({ c, rel }) => {
+        const bits = [geoPlain(c.kind), geoPlain(c.pop)].filter(geoHas);
+        // 总览自己就在「地图」目录里，链接要相对它写，去掉开头的 地图/
+        L.push('- ' + geoMdLink(geoCityName(c), './' + rel.replace(/^地图\//, '') + '/概况') + (bits.length ? '（' + bits.join(' · ') + '）' : '') + (geoHas(c.position) ? '：' + geoTxt(c.position) : ''));
+      });
+      L.push('');
+    });
+  });
+  L.push('---', '', '共 ' + entries.length + ' 座城市。每座城市一个小目录，里面有「概况」「街区」「关键地点」。', '');
+  return L.join('\n');
+}
+
+function geoCityMd(c, nationName) {
+  const name = geoCityName(c);
+  const L = ['# 🏙️ ' + name, '', GEO_NOTE, ''];
+  const meta = [];
+  const push = (k, v) => { if (geoHas(v)) meta.push('- **' + k + '**：' + geoTxt(v)); };
+  push('归属国家', geoHas(c.nationId) ? (nationName || '（归属的国家已不在名单里）') : '不属于任何国家（独立城邦 / 自由市）');
+  push('所在域', c.region); push('所在区', c.area);
+  push('城市类型', c.kind); push('地形', c.terrain); push('人口', c.pop); push('城墙', c.wall);
+  if (geoHas(c.gates) && Number(c.gates) > 0) meta.push('- **城门数**：' + geoTxt(c.gates) + ' 座');
+  push('位置与交通', c.position);
+  if (meta.length) L.push(...meta, '');
+  if (geoHas(c.impression)) L.push('## 第一印象（气味、声音、第一眼）', '', geoTxt(c.impression), '');
+  if (geoHas(c.tension)) L.push('## 一句话核心矛盾', '', geoTxt(c.tension), '');
+  if (geoHas(c.free)) L.push('## 自由描述', '', geoTxt(c.free), '');
+  const hz = Array.isArray(c.hazards) ? c.hazards.map(geoPlain).filter(geoHas) : [];
+  if (hz.length) L.push('## 危险', '', hz.map((h) => '「' + h + '」').join('　'), '');
+  const radar = c.radar || {};
+  const lines = GEO_RADAR_CITY.filter((k) => geoHas(radar[k])).map((k) => geoRadarLine(k, radar[k]));
+  if (lines.length) L.push('## 城市底子（0–10）', '', ...lines, '');
+  const sub = [];
+  if (geoCityDistricts(c).length) sub.push(geoMdLink('街区', './街区'));
+  if (geoCitySpots(c).length) sub.push(geoMdLink('关键地点', './关键地点'));
+  if (sub.length) L.push('---', '', '另见：' + sub.join(' · '), '');
+  return L.join('\n');
+}
+
+function geoCityDistrictsMd(c) {
+  const name = geoCityName(c);
+  const L = ['# 🏘️ ' + name + ' · 街区', '', GEO_NOTE, '', '> 所属城市：' + geoMdLink(name + ' · 概况', './概况'), '', '| 街区 | 说明 |', '| --- | --- |'];
+  geoCityDistricts(c).forEach((d) => L.push('| ' + geoCell(d.name || '—') + ' | ' + geoCell(d.note || '') + ' |'));
+  L.push('');
+  return L.join('\n');
+}
+
+function geoCitySpotsMd(c) {
+  const name = geoCityName(c);
+  const L = ['# 📍 ' + name + ' · 关键地点', '', GEO_NOTE, '', '> 所属城市：' + geoMdLink(name + ' · 概况', './概况'), '', '| 地点 | 类型 | 说明 |', '| --- | --- | --- |'];
+  geoCitySpots(c).forEach((s) => L.push('| ' + geoCell(s.name || '—') + ' | ' + geoCell(s.kind || '—') + ' | ' + geoCell(s.note || '') + ' |'));
+  L.push('');
+  return L.join('\n');
+}
+
+function geoPushCity(desired, dir, c, nationName, hasDistricts, hasSpots) {
+  desired.set(dir + '/概况.md', geoCityMd(c, nationName));
+  if (hasDistricts) desired.set(dir + '/街区.md', geoCityDistrictsMd(c));
+  if (hasSpots) desired.set(dir + '/关键地点.md', geoCitySpotsMd(c));
+}
+
+async function geoSyncDocs() {
+  await fs.ensureDir(GEO_DIR);
+  let doc = { nations: [], cities: [] };
+  if (fs.existsSync(GEO_FILE)) {
+    try { const j = await fs.readJson(GEO_FILE); if (j && typeof j === 'object') doc = j; } catch (e) { /* 读不到就按空数据同步 */ }
+  }
+  const nations = (Array.isArray(doc.nations) ? doc.nations : []).filter((n) => n && typeof n === 'object');
+  const cities = (Array.isArray(doc.cities) ? doc.cities : []).filter((c) => c && typeof c === 'object');
+
+  const desired = new Map();   // relPath(相对 docs，正斜杠) -> 内容
+  const usedNation = new Set();
+
+  // 每个国家 = docs 下的一个大目录，名字就用国家名（避开系统目录）
+  const nationFolders = new Map();
+  nations.forEach((n, idx) => {
+    let base = geoFileName(n.name, '未命名国家-' + (idx + 1));
+    if (GEO_RESERVED.includes(base)) base += '-国';
+    let fn = base, k = 2;
+    while (usedNation.has(fn)) fn = base + '-' + (k++);
+    usedNation.add(fn);
+    nationFolders.set(n.id, fn);
+  });
+
+  // 把一组城市放进 baseDir/地图/[域]/[区]/<城名>/；域或区没填就跳过那一层
+  const placeCities = (baseDir, list, nationName) => {
+    const entries = [];
+    const used = new Map();     // 某一层目录已占用的名字（防止重名打架）
+    const assigned = new Map(); // 同一个父目录下，同名的「域」「区」必须复用同一个文件夹
+    const claim = (parentDir, base) => {
+      const key = parentDir + '\u0000' + base;
+      if (assigned.has(key)) return assigned.get(key);
+      if (!used.has(parentDir)) used.set(parentDir, new Set());
+      const set = used.get(parentDir);
+      let fn = base, k = 2;
+      while (set.has(fn)) fn = base + '-' + (k++);
+      set.add(fn);
+      assigned.set(key, fn);
+      return fn;
+    };
+    list.forEach(({ c, idx }) => {
+      const segs = ['地图'];
+      let parent = baseDir + '/地图';
+      const region = geoPlain(c.region);
+      const area = geoPlain(c.area);
+      if (region) {
+        let rf = geoFileName(region, '未命名域');
+        if (rf === '地图总览') rf += '-域';
+        rf = claim(parent, rf); parent += '/' + rf; segs.push(rf);
+      }
+      if (area) {
+        let af = geoFileName(area, '未命名区');
+        if (af === '地图总览') af += '-区';
+        af = claim(parent, af); parent += '/' + af; segs.push(af);
+      }
+      let base = geoFileName(c.name, '未命名城市-' + (idx + 1));
+      if (base === '地图总览') base += '-城';
+      const fn = claim(parent, base);
+      segs.push(fn);
+      entries.push({ c, folder: fn, rel: segs.join('/'), hasDistricts: geoCityDistricts(c).length > 0, hasSpots: geoCitySpots(c).length > 0 });
+    });
+    entries.forEach(({ c, rel, hasDistricts, hasSpots }) => geoPushCity(desired, baseDir + '/' + rel, c, nationName, hasDistricts, hasSpots));
+    return entries;
+  };
+
+  nations.forEach((n) => {
+    const nf = nationFolders.get(n.id);
+    const nationName = geoPlain(n.name) || '未命名国家';
+    const list = [];
+    cities.forEach((c, idx) => { if (c.nationId === n.id) list.push({ c, idx }); });
+    const entries = placeCities(nf, list, nationName);
+    desired.set(nf + '/国家名片.md', geoNationMd(n, entries));
+    desired.set(nf + '/地图/地图总览.md', geoMapMd(n, entries));
+  });
+
+  // 不属于任何国家的城市 → 无所属-独立城邦/地图/[域]/[区]/<城名>/
+  const orphans = [];
+  cities.forEach((c, idx) => { if (!nationFolders.has(c.nationId)) orphans.push({ c, idx }); });
+  if (orphans.length) {
+    let root = '无所属-独立城邦';
+    if (usedNation.has(root)) root = '无所属-独立城邦-2';
+    usedNation.add(root);
+    const entries = placeCities(root, orphans, '');
+    desired.set(root + '/地图/地图总览.md', geoMapMd({ name: '无所属（独立城邦 / 自由市）' }, entries));
+  }
+
+  // 读旧清单（上一次同步生成过哪些文件）
+  let oldFiles = [];
+  try {
+    if (fs.existsSync(GEO_SYNC_FILE)) {
+      const m = await fs.readJson(GEO_SYNC_FILE);
+      if (m && Array.isArray(m.files)) oldFiles = m.files;
+    }
+  } catch (e) { oldFiles = []; }
+
+  const docsRoot = path.resolve(DOCS_DIR) + path.sep;
+  const legacyStop = path.resolve(DOCS_DIR, '世界观');
+  const legacyRoot = path.resolve(DOCS_DIR, GEO_LEGACY_REL) + path.sep;
+  const forbidden = ['components', 'public', 'assets', '.vitepress', 'novel', 'index.md'];
+  const pruneEmptyParents = async (fromDir, stopAt) => {
+    let d = path.resolve(fromDir);
+    while (d.startsWith(stopAt) && d !== stopAt) {
+      try {
+        if (!fs.existsSync(d)) { d = path.dirname(d); continue; }
+        if ((await fs.readdir(d)).length > 0) break;
+        await fs.rmdir(d);
+      } catch (e) { break; }
+      d = path.dirname(d);
+    }
+  };
+
+  // 删除：只删清单里记过的、这次不再需要的 .md；其余（手写文章、.gitkeep）一律不动
+  const removed = [];
+  for (const rel of oldFiles) {
+    if (typeof rel !== 'string' || desired.has(rel)) continue;
+    if (!/\.md$/i.test(rel) || rel.includes('..') || rel.startsWith('/')) continue;
+    const parts = rel.split('/');
+    if (parts.length < 2 || forbidden.includes(parts[0])) continue;
+    const abs = path.resolve(DOCS_DIR, rel);
+    if (!abs.startsWith(docsRoot)) continue;
+    const isLegacy = abs.startsWith(legacyRoot);
+    try { if (fs.existsSync(abs)) { await fs.remove(abs); removed.push(rel); } } catch (e) { /* ignore */ }
+    // 顺手清掉因此空掉的文件夹（新版只清到 docs 下第一层；旧版把 城国志 整棵清掉）
+    await pruneEmptyParents(path.dirname(abs), isLegacy ? legacyStop : docsRoot);
+  }
+
+  // 旧清单里的国家目录这次不再需要（改名/删除/合并），清掉当初放的占位 .gitkeep 与空目录；
+  // 里面若有手写文章则保留（目录非空就不删）
+  let oldDirs = [];
+  try {
+    if (fs.existsSync(GEO_SYNC_FILE)) { const m = await fs.readJson(GEO_SYNC_FILE); if (m && Array.isArray(m.dirs)) oldDirs = m.dirs; }
+  } catch (e) { oldDirs = []; }
+  const newDirs = new Set([...desired.keys()].map((f) => f.split('/')[0]));
+  const cleanEmptyTree = async (dir) => {
+    if (!fs.existsSync(dir)) return;
+    let st; try { st = await fs.stat(dir); } catch (e) { return; }
+    if (!st.isDirectory()) return;
+    for (const name of await fs.readdir(dir)) {
+      const sub = path.join(dir, name);
+      let sst; try { sst = await fs.stat(sub); } catch (e) { continue; }
+      if (sst.isDirectory()) await cleanEmptyTree(sub);
+    }
+    try { if ((await fs.readdir(dir)).length === 0) await fs.rmdir(dir); } catch (e) { /* ignore */ }
+  };
+  for (const d of oldDirs) {
+    if (typeof d !== 'string' || newDirs.has(d) || d.includes('..') || d.includes('/') || d.includes('\\')) continue;
+    const absDir = path.resolve(DOCS_DIR, d);
+    if (!absDir.startsWith(docsRoot)) continue;
+    for (const sub of GEO_PLACEHOLDER_DIRS) { try { await fs.remove(path.join(absDir, sub, '.gitkeep')); } catch (e) { /* ignore */ } }
+    await cleanEmptyTree(absDir);
+  }
+
+  // 写新文件
+  for (const [rel, content] of desired) {
+    const abs = path.join(DOCS_DIR, rel);
+    await fs.ensureDir(path.dirname(abs));
+    await fs.writeFile(abs, content.endsWith('\n') ? content : content + '\n', 'utf-8');
+  }
+
+  // 给每个国家先建好空的「大目录」（如 法律）；放个 .gitkeep 让空目录也能留下
+  for (const n of nations) {
+    const nf = nationFolders.get(n.id);
+    for (const sub of GEO_PLACEHOLDER_DIRS) {
+      const d = path.join(DOCS_DIR, nf, sub);
+      try {
+        await fs.ensureDir(d);
+        if ((await fs.readdir(d)).length === 0) await fs.writeFile(path.join(d, '.gitkeep'), '', 'utf-8');
+      } catch (e) { /* ignore */ }
+    }
+  }
+
+  const files = [...desired.keys()];
+  const at = new Date().toISOString();
+  const dirs = [...new Set(files.map((f) => f.split('/')[0]))];
+  await fs.writeJson(GEO_SYNC_FILE, { at, dir: dirs.join('、'), dirs, files }, { spaces: 2 });
+  return { count: files.length, files, removed: removed.length, dir: dirs.join('、'), dirs, at };
+}
+
+app.post('/api/geo/sync', async (req, res) => {
+  try {
+    const r = await geoSyncDocs();
+    res.json({ success: true, ...r });
+  } catch (e) {
+    res.status(500).json({ success: false, error: e.message });
+  }
+});
+
 // ================= 🌳 科技树（多世界） =================
 // 目录结构：
 //   library/科技树/worlds.json        ← 世界清单（名字 + 关联书籍）
@@ -4447,7 +4834,7 @@ const NAV_GROUPS = [
 
 // 默认分组：没写 group 的老数据按这里归类
 const NAV_GROUP_DEFAULTS = {
-  write: ['writer', 'writer-preview', 'article', 'screenplay', 'novel', 'plotline', 'timeline', 'deduction', 'rules-horror'],
+  write: ['writer', 'writer-preview', 'article', 'screenplay', 'novel', 'plotline', 'timeline', 'deduction', 'rules-horror', 'geo', 'character-score'],
   world: ['world-tree', 'characters', 'graph', 'map', 'epoch-map', 'history', 'tech-tree'],
   safety: ['firewall', 'backup', 'audit', 'protection'],
   publish: ['github', 'home-editor'],
@@ -4469,6 +4856,7 @@ function defaultNavigation() {
     { id: 'screenplay', title: '剧本写作', desc: '场景 / 对白 / 转场，Fountain 语法', icon: '🎬', link: '/screenplay', isSystem: true, scope: 'both' },
     { id: 'deduction', title: '推理设局台', desc: '先写死真相，再让角色去撞：线索 / 推理链 / 谁抢先', icon: '🔍', link: '/deduction', isSystem: true, scope: 'admin' },
     { id: 'rules-horror', title: '规则怪谈', desc: '场地 / 区域 / 总规则与分区规则 / 逃脱条件 / 结局', icon: '🚪', link: '/rules-horror', isSystem: true, scope: 'admin' },
+  { id: 'geo', title: '城国设计台', icon: '🏛️', link: '/geo', isSystem: true, scope: 'admin' },
     { id: 'plotline', title: '剧情大纲', desc: '系统内置', icon: '🎬', link: '/plotline', isSystem: true, scope: 'both' },
     { id: 'timeline', title: '时间线', desc: '系统内置', icon: '⏳', link: '/timeline', isSystem: true, scope: 'both' },
     { id: 'characters', title: '人物档案', desc: '系统内置', icon: '👤', link: '/characters', isSystem: true, scope: 'both' },
@@ -4666,9 +5054,26 @@ app.get('/api/plugins/list', async (req, res) => {
     // 💡 自动注册：扫描到但导航里没有的插件（比如作者新加、更新后落到本地的），
     //    自动补进 navigation.json，否则它会被默认隐藏、后台看不到按钮。
     let navChanged = false;
+    const privateNav = []; // 私人插件：只放进这次返回，不写进 navigation.json
     for (const id of allPlugins) {
-      if (navList.findIndex(n => n.id === id) >= 0) continue;
+      if (navList.findIndex(n => n && n.id === id) >= 0) continue;
       if (!systemPluginMap[id] && !files.includes(id + '.html')) continue;
+
+      if (PRIVATE_PLUGIN_IDS.includes(id)) {
+        const pinfo = systemPluginMap[id] || {};
+        privateNav.push({
+          id: id,
+          title: pinfo.name || id,
+          desc: '按正文里的证据给每个角色打分：谁立住了，下一步补什么。',
+          icon: pinfo.icon || '🧩',
+          link: '#',
+          isSystem: !!systemPluginMap[id],
+          hideFrontend: true,
+          hideBackend: false,
+          group: 'write'
+        });
+        continue;
+      }
 
       let title = systemPluginMap[id] ? systemPluginMap[id].name : '';
       const icon = systemPluginMap[id] ? systemPluginMap[id].icon : '🧩';
@@ -4702,8 +5107,9 @@ app.get('/api/plugins/list', async (req, res) => {
 
     const plugins = allPlugins.map(id => {
       const isSys = !!systemPluginMap[id];
-      const navIdx = navList.findIndex(n => n.id === id);
-      const navItem = navIdx >= 0 ? navList[navIdx] : null;
+      const navIdx = navList.findIndex(n => n && n.id === id);
+      const privIdx = privateNav.findIndex(n => n.id === id);
+      const navItem = navIdx >= 0 ? navList[navIdx] : (privIdx >= 0 ? privateNav[privIdx] : null);
       
       // 获取中文字典里的名字和图标
       let name = id.toUpperCase() + ' 插件';
@@ -4732,7 +5138,7 @@ app.get('/api/plugins/list', async (req, res) => {
         link: navItem ? navItem.link : undefined,
         desc: navItem ? navItem.desc : undefined,
         group: navItem && navItem.group ? navItem.group : groupOfNavId(id),
-        navIdx: navIdx >= 0 ? navIdx : 9999 // 未注册的排在最后
+        navIdx: navIdx >= 0 ? navIdx : (privIdx >= 0 ? 9000 + privIdx : 9999) // 未注册的排在最后；私人插件排其后
       };
     });
 
@@ -5207,6 +5613,8 @@ async function collectUpdateFiles() {
 
   const skipPath = (rel) => {
     const p = String(rel).replace(/\\/g, '/');
+    // 🔒 私人插件：只在作者本机，绝不进更新清单（.gitignore 也写了）
+    if (PRIVATE_PLUGIN_IDS.some((id) => p === `plugin/${id}.html` || p === `plugin/${id}.mobile.html`)) return true;
     if (p.indexOf('node_modules/') > -1) return true;
     if (p.indexOf('website/.vitepress/cache') === 0) return true;
     if (p.indexOf('website/.vitepress/dist') === 0) return true;

@@ -1,0 +1,941 @@
+<!-- 文件路径: plugin/geo.html -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="mobile" content="ready">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>城国设计台</title>
+  <script src="/libs/vue/vue.global.prod.js"></script>
+  <style>
+    * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: #3c3c3c transparent; }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-thumb { background: #3c3c3c; border-radius: 8px; border: 2px solid transparent; background-clip: content-box; }
+    body { margin: 0; background: #1b1b1d; color: #ccc; font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; padding: 18px 26px 70px; }
+    .wrap { max-width: 1280px; margin: 0 auto; }
+    [v-cloak] { display: none; }
+
+    header h2 { color: #fff; margin: 0 0 4px; font-size: 20px; display: flex; align-items: center; gap: 8px; }
+    .sub { color: #777; font-size: 12.5px; }
+    .bar { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
+    .bar select { background: #252526; border: 1px solid #444; color: #fff; padding: 8px 10px; border-radius: 6px; font-size: 13px; min-width: 180px; }
+    .dirty { color: #d29922; font-size: 12px; }
+
+    button { background: #0e639c; color: #fff; border: none; padding: 7px 12px; border-radius: 6px; font-size: 13px; cursor: pointer; font-weight: bold; }
+    button:hover { background: #1177bb; }
+    button.secondary { background: #3a3a3d; }
+    button.secondary:hover { background: #4a4a4e; }
+    button.danger { background: #a82626; }
+    button.danger:hover { background: #c92a2a; }
+    button.success { background: #2ea043; }
+    button.success:hover { background: #3fb950; }
+    button.mini { padding: 4px 10px; font-size: 12px; background: #2f3a44; }
+    button.mini:hover { background: #3b4a57; }
+
+    /* 页签 */
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0 12px; }
+    .tab { display: flex; align-items: center; gap: 6px; cursor: pointer; background: #252526; border: 1px solid #333; border-radius: 8px;
+      padding: 7px 13px; font-size: 13px; color: #aaa; }
+    .tab:hover { border-color: #4a4a4e; color: #ddd; }
+    .tab.on { border-color: #f08c4a; color: #ffb27a; background: #2c2620; font-weight: bold; }
+    .tab .tick { color: #3fb950; font-size: 12px; }
+
+    /* 表单 */
+    .cols { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+    @media (max-width: 1000px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+    .col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+    .panel { background: #242426; border: 1px solid #333; border-radius: 10px; padding: 14px; min-width: 0; }
+    .ph { color: #fff; font-size: 14px; font-weight: bold; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .ph .hint { color: #777; font-size: 11.5px; font-weight: normal; }
+    .ph .sp { margin-left: auto; }
+
+    .in, .ta, .sel { width: 100%; background: #1b1b1d; border: 1px solid #3a3a3a; color: #ddd; border-radius: 6px; padding: 7px 9px; font-size: 12.5px; outline: none; font-family: inherit; }
+.place-box { background: #1a1c1f; border: 1px solid #2c3037; border-radius: 8px; padding: 9px 11px 10px; margin-bottom: 10px; }
+.place-box .place { margin-top: 4px; }
+.newrow { display: flex; gap: 6px; align-items: center; }
+.newrow .in { flex: 1; min-width: 0; }
+button.mini.go { background: #1f4d3a; border: 1px solid #2f7a5b; color: #c9f2dd; }
+button.mini.go:hover { background: #276049; }
+.place-tip { margin-top: 7px; font-size: 11.5px; color: #7fb7e6; }
+.sel:disabled { opacity: .5; cursor: not-allowed; }
+    .in:focus, .ta:focus, .sel:focus { border-color: #0e639c; }
+    .ta { resize: vertical; line-height: 1.7; }
+    .lbl { font-size: 11.5px; color: #777; display: block; margin: 8px 0 4px; }
+    /* 一个字段占一行，不挤在一起 */
+    .g2, .g3 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+
+    .chip-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .chip { font-size: 11.5px; background: #2d3742; color: #cfe3f5; padding: 2px 8px; border-radius: 10px; }
+    .chip.red { background: #4a2424; color: #f3a5a5; }
+    .chip.amber { background: #453a1e; color: #f0d08c; }
+    .chip.ghost { background: #2a2a2d; color: #aaa; }
+
+    /* 列表项 */
+    .li { display: flex; flex-direction: column; gap: 6px; align-items: stretch; margin-bottom: 10px; padding: 8px 10px; border: 1px solid #2f2f33; border-radius: 8px; background: #202022; }
+    .li .in, .li .sel { width: 100%; min-width: 0; }
+    .li .nm { flex: none; }
+    .li .nt { flex: none; }
+    .li .kd { flex: none; }
+    .li .x, .x { background: none; color: #777; padding: 4px 8px; font-size: 13px; }
+    .li .x { align-self: flex-end; border: 1px solid #3a3a3d; border-radius: 6px; line-height: 1.2; }
+    .li .x:hover, .x:hover { background: none; color: #ff7b7b; }
+
+    /* 雷达 */
+    .radar-panel { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .radar { width: 230px; height: 210px; flex: 0 0 230px; }
+    .radar-sm { width: 132px; height: 120px; flex: 0 0 132px; }
+    .rd-list { flex: 1 1 190px; min-width: 0; }
+    .rd { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .rdn { flex: 0 0 30px; font-size: 12px; color: #999; }
+    .rd input[type=range] { flex: 1 1 auto; min-width: 0; accent-color: #e0a13a; }
+    .rd.c input[type=range] { accent-color: #4aa3ff; }
+    .rdv { flex: 0 0 24px; text-align: right; font-size: 12px; color: #ddd; font-variant-numeric: tabular-nums; }
+
+    /* 空状态 / 提示 */
+    .empty { background: #212123; border: 1px dashed #333; border-radius: 10px; padding: 34px 16px; text-align: center; }
+    .empty .big { font-size: 34px; }
+    .empty h3 { color: #eee; margin: 8px 0 6px; }
+    .empty p { color: #888; font-size: 13px; margin: 0 0 14px; }
+
+    /* 版图 */
+    .atlas { display: flex; flex-direction: column; gap: 14px; }
+    .nation-card { background: #242426; border: 1px solid #333; border-radius: 10px; padding: 14px; }
+    .nc-top { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+    .nc-ico { font-size: 30px; line-height: 1; }
+    .nc-main { flex: 1 1 260px; min-width: 0; }
+    .nc-name { color: #fff; font-size: 17px; font-weight: bold; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+    .nc-gov { font-size: 11.5px; background: #453a1e; color: #f0d08c; padding: 1px 8px; border-radius: 10px; font-weight: normal; }
+    .nc-sub { color: #888; font-size: 12.5px; margin-top: 3px; }
+    .nc-line { color: #cfe3f5; font-size: 13px; margin-top: 6px; }
+    .nc-tension { color: #c99; font-size: 12.5px; margin-top: 4px; }
+    .nc-body { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-top: 10px; border-top: 1px solid #2c2c2e; padding-top: 10px; }
+    .nc-facts { flex: 1 1 260px; min-width: 0; font-size: 12.5px; color: #aaa; }
+    .nc-facts div { margin-bottom: 4px; }
+    .nc-facts b { color: #888; font-weight: normal; }
+    .nc-cities { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    .city-pill { cursor: pointer; background: #1f2c3a; border: 1px solid #2b4257; color: #9fd0ff; font-size: 12px; padding: 3px 10px; border-radius: 12px; }
+    .city-pill:hover { background: #26405a; }
+    .nc-tree { margin-top: 4px; }
+    .nc-region { margin-bottom: 6px; }
+    .nc-r { color: #e0c58a; font-size: 13px; font-weight: bold; margin: 2px 0; }
+    .nc-a { color: #9db4cc; font-size: 12.5px; margin: 2px 0 0 16px; }
+    .nc-region .nc-cities { margin-left: 16px; }
+
+    /* 体检 */
+    .ck { list-style: none; margin: 0; padding: 0; }
+    .ck li { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; border-bottom: 1px dashed #2c2c2e; font-size: 13px; }
+    .ck li:last-child { border-bottom: none; }
+    .ck .dot { flex: 0 0 16px; text-align: center; }
+    .ck li.ok { color: #9b9b9b; }
+    .ck li.ok .dot { color: #3fb950; }
+    .ck li.warn { color: #e8cc8e; }
+    .ck li.warn .dot { color: #d29922; }
+    .ck li.info { color: #8fc4ee; }
+    .ck li.info .dot { color: #4aa3ff; }
+    .ck .who { color: #777; }
+
+    /* 弹窗 */
+    .mask { position: fixed; inset: 0; background: rgba(0,0,0,.66); z-index: 100; display: flex; align-items: flex-start; justify-content: center; padding: 40px 16px; overflow: auto; }
+    .modal { background: #242426; border: 1px solid #3a3a3d; border-radius: 12px; max-width: 720px; width: 100%; padding: 20px 22px; box-shadow: 0 18px 60px rgba(0,0,0,.6); }
+    .modal h3 { margin: 0 0 10px; color: #fff; font-size: 17px; }
+    .modal h4 { margin: 14px 0 6px; color: #ffb27a; font-size: 14px; }
+    .modal p, .modal li { font-size: 13px; color: #bbb; line-height: 1.75; margin: 4px 0; }
+    .modal .mx { margin-left: auto; background: #3a3a3d; padding: 4px 10px; font-size: 12px; }
+    .modal .foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+    @media (max-width: 760px) {
+      body { padding: 14px 12px 60px; }
+      .bar select { flex: 1 1 100%; min-width: 0; }
+      .radar { width: 190px; height: 175px; flex: 0 0 190px; margin: 0 auto; }
+    }
+  </style>
+</head>
+<body>
+<div id="app" class="wrap" v-cloak>
+  <header>
+    <h2>🏛️ 城国设计台</h2>
+    <div class="sub">国家定规矩，城市过日子——先想清楚这座城靠什么活着、归谁管、怕什么。</div>
+  </header>
+
+  <div class="bar">
+    <select v-model="currentId" :disabled="!list.length">
+      <option v-if="!list.length" value="">（还没有{{ kindLabel }}）</option>
+      <option v-for="it in list" :key="it.id" :value="it.id">{{ it.icon ? it.icon + ' ' : '' }}{{ it.name || '（未命名）' }}</option>
+    </select>
+    <button class="secondary" @click="newItem">＋ 新{{ kindLabel }}</button>
+    <button class="secondary" @click="renameItem" :disabled="!current">✏️ 改名</button>
+    <button class="danger" @click="delItem" :disabled="!current">🗑 删除</button>
+    <button class="success" @click="save">💾 保存</button>
+    <button class="secondary" @click="syncDocs" title="把国家和城市写成文档，放进后台「世界观写作」：帝国 › 地域 / 法律…（每座城一个小目录）">📤 同步到世界观写作</button>
+    <button class="secondary" @click="showHelp = true">📖 教程</button>
+    <button class="secondary" @click="loadExamples">🎲 载入示例</button>
+    <span class="dirty" v-if="dirty">（有未保存的改动）</span>
+  </div>
+
+  <div class="tabs">
+    <div class="tab" :class="{ on: tab === 'nation' }" @click="tab = 'nation'">🏛️ 国家 <span class="tick" v-if="tabDone.nation">✓</span></div>
+    <div class="tab" :class="{ on: tab === 'city' }" @click="tab = 'city'">🏙️ 城市 <span class="tick" v-if="tabDone.city">✓</span></div>
+    <div class="tab" :class="{ on: tab === 'atlas' }" @click="tab = 'atlas'">🗺️ 版图</div>
+    <div class="tab" :class="{ on: tab === 'check' }" @click="tab = 'check'">🩺 体检</div>
+  </div>
+
+  <div class="tab-body">
+
+    <!-- ============ 国家 ============ -->
+    <div v-if="tab === 'nation'">
+      <div v-if="!current" class="empty">
+        <div class="big">🏛️</div>
+        <h3>还没有选国家</h3>
+        <p>先起一个国家的名字——哪怕只有一个国名和一句话定位，也能慢慢长完整。</p>
+        <button @click="newItem">＋ 新国家</button>
+        <button class="secondary" @click="loadExamples">🎲 载入示例</button>
+        <button class="secondary" @click="showHelp = true">📖 看教程</button>
+      </div>
+      <div v-else class="cols">
+        <div class="col">
+          <div class="panel">
+            <div class="ph">🏛️ 国家名片 <span class="hint">先填这一块，国家就立起来了</span></div>
+            <div class="g2">
+              <div><span class="lbl">国名</span><input class="in" v-model="current.name" placeholder="如：帝国 / 灰港共和国"></div>
+              <div><span class="lbl">纹章（一个表情就行）</span><input class="in" v-model="current.icon" placeholder="👑"></div>
+            </div>
+            <div class="g2">
+              <div><span class="lbl">政体</span>
+                <select class="sel" v-model="current.gov"><option v-for="g in govs" :key="g">{{ g }}</option></select>
+              </div>
+              <div><span class="lbl">首都</span><input class="in" v-model="current.capital" placeholder="如：虹城（没想好可以先空着）"></div>
+            </div>
+            <div class="g3">
+              <div><span class="lbl">人口（大概就行）</span><input class="in" v-model="current.pop" placeholder="如：数千万，人族为主"></div>
+              <div><span class="lbl">主要种族</span><input class="in" v-model="current.races" placeholder="如：人族为主"></div>
+              <div><span class="lbl">主体信仰</span><input class="in" v-model="current.religion" placeholder="如：教会／光明神"></div>
+            </div>
+            <span class="lbl">一句话定位（别人怎么一句话介绍它）</span>
+            <textarea class="ta" rows="2" v-model="current.logline" placeholder="如：人族最强盛的帝国，却是十二圆桌骑士手里的空壳。"></textarea>
+            <span class="lbl">自由描述（想到什么写什么，不想填就空着）</span>
+            <textarea class="ta" rows="5" v-model="current.free" placeholder="不用按上面的格子来：风俗、称谓、禁忌、传闻、你自己觉得有意思的细节，都可以写在这。"></textarea>
+          </div>
+          <div class="panel">
+            <div class="ph">⚖️ 它的矛盾与资源 <span class="hint">一个国家的故事，往往藏在这里</span></div>
+            <span class="lbl">最大的隐患 / 内部矛盾</span>
+            <textarea class="ta" rows="2" v-model="current.tension" placeholder="如：国王没有实权，骑士残暴统治，民心涣散；到处清除穿越者。"></textarea>
+            <span class="lbl">资源与产业（拿什么养活自己）</span>
+            <textarea class="ta" rows="2" v-model="current.resources" placeholder="如：完整工业体系、矿石、强大的商会。"></textarea>
+            <span class="lbl">军力与靠什么吓人</span>
+            <textarea class="ta" rows="2" v-model="current.army" placeholder="如：强大兵力，与魔族长期交战，异端裁决所。"></textarea>
+            <span class="lbl">历史沿革（怎么变成今天这样的）</span>
+            <textarea class="ta" rows="3" v-model="current.history" placeholder="三句话就够：从哪来 → 经历什么 → 现在什么样。"></textarea>
+          </div>
+        </div>
+        <div class="col">
+          <div class="panel">
+            <div class="ph">📊 国家实力 <span class="hint">0–10，先凭感觉给分，比的是哪块强、哪块撑不住</span></div>
+            <div class="radar-panel">
+              <geo-radar :dims="nationRadarDims" :values="current.radar" color="#e0a13a"></geo-radar>
+              <div class="rd-list">
+                <div class="rd" v-for="d in nationRadarDims" :key="d">
+                  <span class="rdn">{{ d }}</span>
+                  <input type="range" min="0" max="10" step="0.5" v-model.number="current.radar[d]">
+                  <span class="rdv">{{ current.radar[d] }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="ph">🤝 外交关系 <span class="hint">它怎么看别人，别人怎么看它</span> <button class="mini sp" @click="addRelation">＋ 加一条</button></div>
+            <div v-if="!current.relations || !current.relations.length" class="sub">还没有外交关系。孤立的国家很安全，也很容易被围住。</div>
+            <div class="li" v-for="(r, i) in current.relations" :key="i">
+              <input class="in nm" v-model="r.to" list="nation-names" placeholder="对象国家">
+              <select class="sel kd" v-model="r.kind" style="flex:0 0 84px"><option v-for="k in relKinds" :key="k">{{ k }}</option></select>
+              <input class="in nt" v-model="r.note" placeholder="备注：为什么？比如：长期交战 / 朝贡换保护">
+              <button class="x" @click="current.relations.splice(i, 1)">✕</button>
+            </div>
+            <datalist id="nation-names"><option v-for="n in doc.nations" :key="n.id" :value="n.name"></option></datalist>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 城市 ============ -->
+    <div v-if="tab === 'city'">
+      <div v-if="!current" class="empty">
+        <div class="big">🏙️</div>
+        <h3>还没有选城市</h3>
+        <p>一座城不用面面俱到：它能靠一样东西活着、有一个怕的东西，就活了。</p>
+        <button @click="newItem">＋ 新城市</button>
+        <button class="secondary" @click="loadExamples">🎲 载入示例</button>
+        <button class="secondary" @click="showHelp = true">📖 看教程</button>
+      </div>
+      <div v-else class="cols">
+        <div class="col">
+          <div class="panel">
+            <div class="ph">🏙️ 城市名片 <span class="hint">它是谁、在哪、长什么样</span></div>
+            <div class="g2">
+              <div><span class="lbl">城名</span><input class="in" v-model="current.name" placeholder="如：茵特莱斯城"></div>
+              <div><span class="lbl">归属国家</span>
+                <select class="sel" v-model="current.nationId">
+                  <option value="">（不属于任何国家 / 独立城邦）</option>
+                  <option v-for="n in doc.nations" :key="n.id" :value="n.id">{{ n.icon }} {{ n.name || '（未命名国家）' }}</option>
+                </select>
+              </div>
+            </div>
+            <div class="place-box">
+              <div class="lbl">所在位置 <span class="hint">决定同步到写作站时放进哪一层文件夹；还没有就留空</span></div>
+              <div class="g2 place">
+                <div>
+                  <span class="lbl">所在域（地图下面一层）</span>
+                  <div v-if="newRegion" class="newrow">
+                    <input ref="newRegionInput" class="in" v-model="newRegionText" maxlength="40" placeholder="给新域起个名字" @keyup.enter="confirmNewRegion" @keyup.esc="cancelNewRegion">
+                    <button class="mini go" @click="confirmNewRegion">确定</button>
+                    <button class="mini" @click="cancelNewRegion">取消</button>
+                  </div>
+                  <select v-else class="sel" :value="current.region || ''" @change="onRegionPick($event)">
+                    <option value="">（不划入域）</option>
+                    <option v-for="r in regionOptions" :key="r" :value="r">{{ r }}</option>
+                    <option value="__new__">＋ 新建一个域…</option>
+                  </select>
+                </div>
+                <div>
+                  <span class="lbl">所在区（域下面一层）</span>
+                  <div v-if="newArea" class="newrow">
+                    <input ref="newAreaInput" class="in" v-model="newAreaText" maxlength="40" placeholder="给新区起个名字" @keyup.enter="confirmNewArea" @keyup.esc="cancelNewArea">
+                    <button class="mini go" @click="confirmNewArea">确定</button>
+                    <button class="mini" @click="cancelNewArea">取消</button>
+                  </div>
+                  <select v-else class="sel" :value="current.area || ''" :disabled="!current.region" @change="onAreaPick($event)">
+                    <option value="">{{ current.region ? '（不划入区，直接放在域下）' : '（先在左边选一个域）' }}</option>
+                    <option v-for="a in areaOptions" :key="a" :value="a">{{ a }}</option>
+                    <option value="__new__" v-if="current.region">＋ 新建一个区…</option>
+                  </select>
+                </div>
+              </div>
+              <div class="place-tip" v-if="current.region">同步后的位置：地图 › {{ current.region }}<template v-if="current.area"> › {{ current.area }}</template> › {{ current.name || '（城名）' }}</div>
+              <div class="place-tip" v-else>没选域：同步后直接放在「地图」下面，不归任何域。</div>
+            </div>
+            <div class="g2">
+              <div><span class="lbl">城市类型</span>
+                <select class="sel" v-model="current.kind"><option v-for="k in cityKinds" :key="k">{{ k }}</option></select>
+              </div>
+              <div><span class="lbl">地形</span>
+                <select class="sel" v-model="current.terrain"><option v-for="t in terrains" :key="t">{{ t }}</option></select>
+              </div>
+            </div>
+            <div class="g3">
+              <div><span class="lbl">人口（大概）</span><input class="in" v-model="current.pop" placeholder="如：数万"></div>
+              <div><span class="lbl">城墙</span>
+                <select class="sel" v-model="current.wall"><option v-for="w in walls" :key="w">{{ w }}</option></select>
+              </div>
+              <div><span class="lbl">城门数</span><input class="in" type="number" min="0" max="20" v-model.number="current.gates"></div>
+            </div>
+            <span class="lbl">位置与交通（离哪近、靠什么路活着）</span>
+            <textarea class="ta" rows="2" v-model="current.position" placeholder="如：帝国边境，帝国物资枢纽；翻过山坡是采集地，东门出去沿河是松林。"></textarea>
+            <span class="lbl">自由描述（想到什么写什么，不想填就空着）</span>
+            <textarea class="ta" rows="5" v-model="current.free" placeholder="不用按上面的格子来：这座城的怪规矩、方言、传闻、你脑子里冒出来的画面，都可以写在这。"></textarea>
+          </div>
+          <div class="panel">
+            <div class="ph">👃 第一印象与矛盾 <span class="hint">读者进城第一眼看到/闻到/听到什么</span></div>
+            <span class="lbl">第一印象（气味、声音、第一眼）</span>
+            <textarea class="ta" rows="2" v-model="current.impression" placeholder="如：麦酒、炭火和牲口混在一起的味道；正中有领主府和圆形广场。"></textarea>
+            <span class="lbl">一句话核心矛盾（这座城市最疼的地方）</span>
+            <textarea class="ta" rows="2" v-model="current.tension" placeholder="如：表面是帝国物资枢纽，暗地里幻想域据点藏在窄缝后面。"></textarea>
+            <span class="lbl">危险（回车或点＋加入）</span>
+            <div class="chip-row" style="margin-bottom:6px">
+              <span class="chip red" v-for="(h, i) in current.hazards" :key="i">{{ h }} <span style="cursor:pointer;opacity:.7" @click="current.hazards.splice(i, 1)">✕</span></span>
+              <input class="in" style="width:170px" v-model="hInput" @keyup.enter="addHazard" placeholder="如：城外魔物出没">
+              <button class="mini" @click="addHazard">＋</button>
+            </div>
+          </div>
+        </div>
+        <div class="col">
+          <div class="panel">
+            <div class="ph">📊 城市底子 <span class="hint">0–10，哪块强、哪块虚</span></div>
+            <div class="radar-panel">
+              <geo-radar :dims="cityRadarDims" :values="current.radar" color="#4aa3ff"></geo-radar>
+              <div class="rd-list">
+                <div class="rd c" v-for="d in cityRadarDims" :key="d">
+                  <span class="rdn">{{ d }}</span>
+                  <input type="range" min="0" max="10" step="0.5" v-model.number="current.radar[d]">
+                  <span class="rdv">{{ current.radar[d] }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="ph">🧱 街区 <span class="hint">有哪些片区，住着谁、卖什么</span> <button class="mini sp" @click="current.districts.push({ name: '', note: '' })">＋ 街区</button></div>
+            <div v-if="!current.districts.length" class="sub">还没有街区。先想主街叫什么，再想它的两头分别是什么。</div>
+            <div class="li" v-for="(d, i) in current.districts" :key="i">
+              <input class="in nm" v-model="d.name" placeholder="街区名，如：商业街">
+              <input class="in nt" v-model="d.note" :title="d.note" placeholder="这里有什么、什么人在这">
+              <button class="x" @click="current.districts.splice(i, 1)">✕</button>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="ph">📍 关键地点 <span class="hint">故事会发生的地方</span> <button class="mini sp" @click="current.spots.push({ name: '', kind: '商业', note: '' })">＋ 地点</button></div>
+            <div v-if="!current.spots.length" class="sub">还没有地点。至少写一个「主角一定会去的地方」。</div>
+            <div class="li" v-for="(s, i) in current.spots" :key="i">
+              <input class="in nm" v-model="s.name" placeholder="地点名，如：冒险者公会">
+              <select class="sel kd" v-model="s.kind"><option v-for="k in spotKinds" :key="k">{{ k }}</option></select>
+              <input class="in nt" v-model="s.note" :title="s.note" placeholder="一句话：在这能干什么 / 藏着什么">
+              <button class="x" @click="current.spots.splice(i, 1)">✕</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 版图 ============ -->
+    <div v-if="tab === 'atlas'">
+      <div v-if="!doc.nations.length && !doc.cities.length" class="empty">
+        <div class="big">🗺️</div>
+        <h3>版图还是空的</h3>
+        <p>先去「国家」或「城市」建第一个，这里会自动把它们的归属关系画出来。</p>
+        <button @click="tab = 'nation'; newItem()">＋ 新建国家</button>
+        <button class="secondary" @click="tab = 'city'; newItem()">＋ 新建城市</button>
+      </div>
+      <div v-else class="atlas">
+        <div class="nation-card" v-for="n in doc.nations" :key="n.id">
+          <div class="nc-top" @click="openNation(n.id)" style="cursor:pointer">
+            <div class="nc-ico">{{ n.icon || '🏛️' }}</div>
+            <div class="nc-main">
+              <div class="nc-name">{{ n.name || '（未命名国家）' }} <span class="nc-gov">{{ n.gov }}</span></div>
+              <div class="nc-sub">首都：{{ n.capital || '（未填）' }} · 人口：{{ n.pop || '（未填）' }} · 种族：{{ n.races || '（未填）' }}</div>
+              <div class="nc-line" v-if="n.logline">{{ n.logline }}</div>
+              <div class="nc-tension" v-if="n.tension">⚖️ {{ n.tension }}</div>
+            </div>
+            <geo-radar class="radar-sm" :dims="nationRadarDims" :values="n.radar" color="#e0a13a"></geo-radar>
+          </div>
+          <div class="nc-body">
+            <div class="nc-facts">
+              <div><b>地图：</b><span v-if="!citiesOf(n.id).length" style="color:#777">还没有归属它的城市</span></div>
+              <div class="nc-tree" v-if="citiesOf(n.id).length">
+                <div class="nc-region" v-for="(g, gi) in atlasTree(n.id)" :key="gi">
+                  <div class="nc-r">🗺️ {{ g.region }}</div>
+                  <div v-for="(a, ai) in g.areas" :key="ai">
+                    <div class="nc-a" v-if="a.area">▸ {{ a.area }}</div>
+                    <div class="nc-cities">
+                      <span class="city-pill" v-for="c in a.cities" :key="c.id" @click="openCity(c.id)">🏙️ {{ c.name || '（未命名）' }}<span style="opacity:.65"> · {{ c.kind }}</span></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div style="margin-top:8px"><b>外交：</b>
+                <span v-if="!(n.relations || []).length" style="color:#777">没有记录</span>
+                <span v-for="(r, i) in n.relations" :key="i" class="chip ghost" style="margin-right:4px">{{ r.to || '？' }} · {{ r.kind }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="nation-card" v-if="freeCities.length">
+          <div class="nc-name">🏝️ 不属于任何国家的城市</div>
+          <div class="nc-cities">
+            <span class="city-pill" v-for="c in freeCities" :key="c.id" @click="openCity(c.id)">🏙️ {{ c.name || '（未命名）' }}<span style="opacity:.65"> · {{ c.kind }}</span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 体检 ============ -->
+    <div v-if="tab === 'check'">
+      <div class="panel">
+        <div class="ph">🩺 体检 <span class="hint">会随着你写实时更新；黄的是还没写，蓝的是可以再想想</span></div>
+        <div v-if="!doc.nations.length && !doc.cities.length" class="sub">还没有内容。建一个国家或城市后，这里会自动挑毛病。</div>
+        <ul v-else class="ck">
+          <li v-for="(c, i) in checks" :key="i" :class="c.level">
+            <span class="dot">{{ c.level === 'ok' ? '●' : c.level === 'warn' ? '●' : '●' }}</span>
+            <span><span class="who" v-if="c.who">{{ c.who }}：</span>{{ c.text }}</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- 教程弹窗 -->
+  <div class="mask" v-if="showHelp" @click.self="showHelp = false">
+    <div class="modal">
+      <div style="display:flex;align-items:center"><h3>📖 城国设计台 · 上手教程</h3><button class="mx" @click="showHelp = false">关闭</button></div>
+      <p>先解释一句话：这个插件只做两件事——<b>帮你想清楚</b>，再<b>帮你记住</b>。它不会替你决定你的世界该长什么样。</p>
+      <h4>① 先分清「国家」和「城市」</h4>
+      <p><b>国家</b>回答的是「谁在管、靠什么撑着、跟谁不对付」；<b>城市</b>回答的是「这里的人每天怎么活、进门闻得到什么、藏着什么」。一个国家可以有很多城市，也可以一个都没有；一座城也可以不属于任何国家（独立城邦、自由市）。</p>
+      <h4>② 国家怎么填</h4>
+      <p>先写「一句话定位」和「最大隐患」这两栏，其他都能慢慢补。想写的不在格子里？最下面有「自由描述」，随便写，不填也不扣分。实力雷达（军事／经济／宗教／魔法／民心／外交）只是帮你看清偏科在哪：比如军事 8、民心 3，故事就往那儿长。外交关系写「对象＋关系＋为什么」，比如「魔族 · 战争 · 长期交战」。</p>
+      <h4>③ 城市怎么填</h4>
+      <p>别一上来就画地图。先想三样：它<b>靠什么活着</b>（类型、位置与交通）、<b>长什么样</b>（城墙、街区、关键地点）、<b>怕什么</b>（危险、核心矛盾）。「第一印象」写气味和声音，读者一下就进去了。关键地点至少写一个「主角一定会去的地方」，并给它一个类型。「所在位置」是给地图分层的：先在下拉里选「所在域」（现成的，或者选「＋ 新建一个域…」当场起个新名字），再在「所在区」里选现成的或「＋ 新建一个区…」。比如 西隆域 › 因特莱斯区；不想分就选「不划入」，别硬凑。新建的域和区点「保存」后会记住，下次直接在下拉里选。
+      <p>格子里装不下的，都写进「自由描述」——它和别的栏一样会同步进文档、显示在前台。</p></p>
+      <h4>④ 看「版图」检查归属</h4>
+      <p>版图会按国家列出它名下的城市，并标出不属于任何国家的城市。如果某座城选错了归属国，点一下就能跳过去改。</p>
+      <h4>⑤ 看「体检」找漏洞</h4>
+      <p>体检会挑出这些常见毛病：国家没有首都、首都还没建出来、城市没写核心矛盾、危险一大堆但没有城墙……黄色是「还没写」，蓝色是「可以再想想」，不用每条都消灭。</p>
+      <h4>⑥ 同步到世界观写作</h4>
+      <p>每次点「保存」，国家和城市都会自动写成文档，放进后台「世界观写作」的 <b>国家名 › 地图 › 域 › 区 › 城市</b> 里：比如 <b>帝国 › 国家名片</b>、<b>帝国 › 地图 › 地图总览</b>，再往下是 <b>帝国 › 地图 › 西隆域 › 因特莱斯区 › 茵特莱斯城</b>（概况、街区、关键地点）。没填域或区的城市会跳过我那一层，直接放在上一层。同时会建好 <b>帝国 › 法律</b> 这类空的大目录，等你自己往里放文章（原有的 帝国 › 武器 不动）。前台侧边栏也能看到。也可以点「📤 同步到世界观写作」手动刷一遍。注意这是<b>单向</b>同步：在写作里改的内容，下次同步会被覆盖——要长期保留的修改请回这里改。</p>
+      <div class="foot">
+        <button class="secondary" @click="showHelp = false">知道了</button>
+        <button @click="showHelp = false; loadExamples(); tab = 'nation'">载入示例看看</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const API = '/api/geo';
+  const uid = () => 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const NATION_RADAR = ['军事', '经济', '宗教', '魔法', '民心', '外交'];
+  const CITY_RADAR = ['治安', '商贸', '防御', '魔法', '交通', '繁华'];
+  const GOVS = ['帝国', '王国', '公国', '城邦共和国', '商业共和国', '神权国', '部落联盟', '联邦', '汗国', '其他'];
+  const CITY_KINDS = ['首都', '王城', '边境要塞', '港口', '商路枢纽', '矿业城', '农业镇', '宗教圣地', '学院城', '渔村', '自由市', '其他'];
+  const TERRAINS = ['平原', '河谷', '海岸', '山地', '高原', '森林', '沙漠', '群岛', '地下'];
+  const WALLS = ['无城墙', '木栅栏', '土墙', '石墙', '六边形城墙', '环形城墙', '魔法屏障'];
+  const SPOT_KINDS = ['行政', '信仰', '商业', '军事', '医疗', '教育', '娱乐', '工业', '地下', '其他'];
+  const REL_KINDS = ['盟友', '宗主', '附庸', '贸易', '敌对', '战争', '中立', '朝贡'];
+
+  const Radar = {
+    props: { dims: Array, values: Object, color: { type: String, default: '#4aa3ff' } },
+    computed: {
+      ptList() {
+        const v = this.values || {};
+        return this.dims.map((d, i) => this.xy(i, Math.max(0, Math.min(10, Number(v[d]) || 0))));
+      },
+      pts() { return this.ptList.map((p) => p.join(',')).join(' '); },
+      grid() { return [10, 7.5, 5, 2.5].map((v) => this.dims.map((d, i) => this.xy(i, v).join(',')).join(' ')); },
+      axes() {
+        const n = this.dims.length;
+        return this.dims.map((d, i) => {
+          const a = -Math.PI / 2 + i * 2 * Math.PI / n;
+          return { x1: 70, y1: 62, x2: 70 + Math.cos(a) * 40, y2: 62 + Math.sin(a) * 40 };
+        });
+      },
+      labels() {
+        return this.dims.map((d, i) => {
+          const [x, y] = this.xy(i, 11.8);
+          return { t: d, x, y: y + 2, anchor: x > 80 ? 'start' : x < 60 ? 'end' : 'middle' };
+        });
+      }
+    },
+    methods: {
+      xy(i, v) {
+        const n = this.dims.length || 1;
+        const a = -Math.PI / 2 + i * 2 * Math.PI / n;
+        const r = (v / 10) * 40;
+        return [70 + Math.cos(a) * r, 62 + Math.sin(a) * r];
+      }
+    },
+    template:
+      '<svg viewBox="0 0 140 128" class="radar">' +
+      '<polygon v-for="(g, i) in grid" :key="i" :points="g" fill="none" stroke="#333" stroke-width="0.6"/>' +
+      '<line v-for="(a, i) in axes" :key="\'l\' + i" :x1="a.x1" :y1="a.y1" :x2="a.x2" :y2="a.y2" stroke="#2c2c2c" stroke-width="0.6"/>' +
+      '<polygon :points="pts" :fill="color + \'33\'" :stroke="color" stroke-width="1.4"/>' +
+      '<circle v-for="(p, i) in ptList" :key="\'p\' + i" :cx="p[0]" :cy="p[1]" r="1.5" :fill="color"/>' +
+      '<text v-for="(l, i) in labels" :key="\'t\' + i" :x="l.x" :y="l.y" :text-anchor="l.anchor" font-size="6.6" fill="#8a8a8a">{{ l.t }}</text>' +
+      '</svg>'
+  };
+
+  const EXAMPLES = () => ({
+    nations: [
+      {
+        id: 'ex_nation_empire', icon: '👑', name: '帝国', gov: '帝国', capital: '虹城',
+        pop: '人口众多，人族为主', races: '人族为主', religion: '教会（光明神信仰）',
+        logline: '人族最强盛的帝国，却是十二圆桌骑士手里的空壳。',
+        tension: '国王没有实权，十二骑士残暴统治，人们苦不堪言；异端裁决所（凌玑阁）在四处清除穿越者。',
+        resources: '相对完整的工业体系、矿石、强大的商会。',
+        army: '帝国统领人族大军，兵力强大，与魔族长期交战。',
+        history: '靠军力与工业压住魔族；如今权力被十二骑士架空，国王只是摆设，商会与教会各怀心思。',
+        radar: { 军事: 8, 经济: 7, 宗教: 6, 魔法: 7, 民心: 3, 外交: 5 },
+        relations: [{ to: '魔族', kind: '战争', note: '长期交战，帝国统领人族大军' }]
+      }
+    ],
+    cities: [
+      {
+        id: 'ex_city_intles', name: '茵特莱斯城', nationId: 'ex_nation_empire', region: '西隆域', area: '因特莱斯区', kind: '边境要塞', pop: '数万（示例可改）',
+        terrain: '平原', wall: '六边形城墙', gates: 4,
+        position: '帝国边境，帝国的物资枢纽；翻过山坡是采集地，东门外沿河走半刻钟有老松林。',
+        impression: '一进城门先看见正中的领主府和圆形广场；空气里是麦酒、炭火和牲口混在一起的味道。',
+        tension: '表面是帝国的物资枢纽，暗地里幻想域据点藏在窄缝后面；西郊小溪边常有魔物出没。',
+        hazards: ['城外魔物出没', '魔物泛滥'],
+        districts: [
+          { name: '商业街一带', note: '小餐馆、集市、干货铺、铁匠铺、冒险者公会都在这' },
+          { name: '行政街', note: '领主府、治安所/监狱、教会都在这一片' },
+          { name: '城南矿料巷', note: '矮人工坊·主熔炉区，高温熔炼与金属拉丝' },
+          { name: '城北木材行', note: '木料与炭铺，烟火气重' }
+        ],
+        spots: [
+          { name: '领主府', kind: '行政', note: '城正中的圆形广场后面，全城的权力中心' },
+          { name: '冒险者公会', kind: '商业', note: '身份认证、委托、组队面板；二楼有资料室' },
+          { name: '幻想域据点', kind: '地下', note: '藏在窄缝后面；敲门暗号「三下，两长一短」，二楼有秘律研究室' },
+          { name: '矮人工坊·主熔炉区', kind: '工业', note: '大型主熔炉、风箱与陶土坩埚' },
+          { name: '教堂', kind: '信仰', note: '无身份者会被卫兵带到教堂或治安所' },
+          { name: '医院', kind: '医疗', note: '冒险者受伤后的去处' },
+          { name: '银行', kind: '商业', note: '存取贝勒的地方' }
+        ],
+        radar: { 治安: 6, 商贸: 7, 防御: 8, 魔法: 5, 交通: 6, 繁华: 6 }
+      },
+      {
+        id: 'ex_city_shaling', name: '沙岭镇', nationId: 'ex_nation_empire', region: '西隆域', area: '因特莱斯区', kind: '农业镇', pop: '几百人（示例可改）',
+        terrain: '平原', wall: '木栅栏', gates: 2,
+        position: '茵特莱斯城以东的农业小镇；东门出去沿大路经过两个村子，就是东郊村落。',
+        impression: '没有城墙，一圈木栅栏围着一块一块的田；主街一条，粮店、布店、铁匠铺和小馆子挤在一起。',
+        tension: '离城不远就是魔物出没的地带，镇子却连像样的防御都没有。',
+        hazards: ['无险可守', '离魔物出没区近'],
+        districts: [{ name: '主街', note: '全镇只有这一条街' }],
+        spots: [
+          { name: '粮店', kind: '商业', note: '把收上来的粮食卖给城里的商队' },
+          { name: '布店', kind: '商业', note: '卖粗布，也接城里人的订单' },
+          { name: '铁匠铺', kind: '工业', note: '打农具，也修过路商队的车' },
+          { name: '小馆子', kind: '娱乐', note: '镇上唯一能喝酒听消息的地方' }
+        ],
+        radar: { 治安: 7, 商贸: 4, 防御: 2, 魔法: 1, 交通: 5, 繁华: 3 }
+      },
+      {
+        id: 'ex_city_saikens', name: '赛肯斯城', nationId: 'ex_nation_empire', region: '西隆域', area: '赛肯斯区', kind: '其他', pop: '', terrain: '平原', wall: '无城墙', gates: 0,
+        position: '', impression: '', free: '', tension: '', hazards: [], districts: [], spots: [],
+        radar: { 治安: 5, 商贸: 5, 防御: 5, 魔法: 5, 交通: 5, 繁华: 5 }
+      }
+    ]
+  });
+
+  function normRadar(obj, dims) {
+    if (!obj || typeof obj !== 'object') obj = {};
+    dims.forEach((d) => { if (typeof obj[d] !== 'number' || isNaN(obj[d])) obj[d] = 5; });
+    return obj;
+  }
+  function normDoc(d) {
+    const out = { currentNation: '', currentCity: '', nations: [], cities: [] };
+    if (!d || typeof d !== 'object') return out;
+    out.nations = (Array.isArray(d.nations) ? d.nations : []).map((n) => Object.assign({ id: uid(), icon: '🏛️', name: '', gov: '王国', capital: '', pop: '', races: '', religion: '', logline: '', free: '', tension: '', resources: '', army: '', history: '', relations: [] }, n, { radar: normRadar(n && n.radar, NATION_RADAR) }));
+    out.cities = (Array.isArray(d.cities) ? d.cities : []).map((c) => Object.assign({ id: uid(), name: '', nationId: '', region: '', area: '', kind: '其他', pop: '', terrain: '平原', wall: '无城墙', gates: 0, position: '', impression: '', free: '', tension: '', hazards: [], districts: [], spots: [] }, c, { radar: normRadar(c && c.radar, CITY_RADAR) }));
+    out.currentNation = typeof d.currentNation === 'string' ? d.currentNation : '';
+    out.currentCity = typeof d.currentCity === 'string' ? d.currentCity : '';
+    return out;
+  }
+
+  Vue.createApp({
+    components: { 'geo-radar': Radar },
+    data() {
+      return {
+        tab: 'nation',
+        doc: normDoc(null),
+        dirty: false,
+        ready: false,
+        showHelp: false,
+        hInput: '',
+        newRegion: false, newRegionText: '', prevRegion: '',
+        newArea: false, newAreaText: '', prevArea: '',
+        govs: GOVS, cityKinds: CITY_KINDS, terrains: TERRAINS, walls: WALLS, spotKinds: SPOT_KINDS, relKinds: REL_KINDS,
+        nationRadarDims: NATION_RADAR, cityRadarDims: CITY_RADAR
+      };
+    },
+    watch: {
+      doc: { handler() { if (this.ready) this.dirty = true; }, deep: true },
+      currentId() { this.newRegion = false; this.newArea = false; this.newRegionText = ''; this.newAreaText = ''; }
+    },
+    computed: {
+      list() { return this.tab === 'city' ? this.doc.cities : this.doc.nations; },
+      kindLabel() { return this.tab === 'city' ? '城市' : '国家'; },
+      currentId: {
+        get() { return this.tab === 'city' ? this.doc.currentCity : this.doc.currentNation; },
+        set(v) { if (this.tab === 'city') this.doc.currentCity = v; else this.doc.currentNation = v; }
+      },
+      current() { return this.list.find((x) => x.id === this.currentId) || null; },
+      tabDone() {
+        const good = (arr) => arr.length > 0 && arr.every((x) => (x.name || '').trim());
+        return {
+          nation: good(this.doc.nations) && this.doc.nations.some((n) => (n.logline || '').trim()),
+          city: good(this.doc.cities) && this.doc.cities.some((c) => (c.tension || '').trim())
+        };
+      },
+      freeCities() { return this.doc.cities.filter((c) => !c.nationId); },
+      regionOptions() {
+        const cur = this.current || {}; const s = new Set();
+        this.citiesOf(cur.nationId || '').forEach((c) => { const v = (c.region || '').trim(); if (v) s.add(v); });
+        return [...s];
+      },
+      areaOptions() {
+        const cur = this.current || {}; const s = new Set(); const r = (cur.region || '').trim();
+        if (!r) return [];
+        this.areasIn(r).forEach((a) => s.add(a));
+        const own = (cur.area || '').trim(); if (own) s.add(own); // 当前这座城自己的区也要能选中显示
+        return [...s];
+      },
+      checks() {
+        const out = [];
+        const nationIds = new Set(this.doc.nations.map((n) => n.id));
+        const ok = (text, who) => out.push({ level: 'ok', text, who });
+        const warn = (text, who) => out.push({ level: 'warn', text, who });
+        const info = (text, who) => out.push({ level: 'info', text, who });
+
+        if (!this.doc.nations.length) info('还没有国家。如果这个世界不需要国家（比如只有一座孤城），可以不建。');
+        if (!this.doc.cities.length) info('还没有城市。国家的首都如果没建成城市，就只是一个地名。');
+
+        this.doc.nations.forEach((n) => {
+          const who = n.name || '未命名国家';
+          const miss = [];
+          if (!(n.name || '').trim()) miss.push('国名');
+          if (!(n.capital || '').trim()) miss.push('首都');
+          if (!(n.logline || '').trim()) miss.push('一句话定位');
+          if (!(n.tension || '').trim()) miss.push('最大隐患');
+          if (miss.length) warn('还没写：' + miss.join('、') + '。', who);
+          else ok('名片齐了：国名、首都、定位、隐患都有了。', who);
+
+          if ((n.capital || '').trim()) {
+            const cap = this.doc.cities.find((c) => c.name === n.capital.trim());
+            if (!cap) info('首都是「' + n.capital.trim() + '」，但城市里还没有同名城市——要么还没建，要么名字对不上。', who);
+            else if (cap.nationId !== n.id) warn('「' + cap.name + '」是你的首都，但在城市里它不归你管（归属国家不对）。', who);
+            else if (cap.kind !== '首都') info('「' + cap.name + '」是你的首都，城市类型却写的是「' + cap.kind + '」。', who);
+            else ok('首都「' + cap.name + '」已经建出来了。', who);
+          }
+          const mine = this.citiesOf(n.id);
+          if (!mine.length) info('名下还没有任何城市——先建一座首都，或者一座边境要塞。', who);
+          else ok('名下有 ' + mine.length + ' 座城市：' + mine.map((c) => c.name || '未命名').join('、') + '。', who);
+
+          const rels = n.relations || [];
+          const weak = rels.filter((r, i) => !(r.to || '').trim() && r.kind !== '中立');
+          if (weak.length) warn('外交表里有 ' + weak.length + ' 条没写对象。', who);
+          const known = rels.filter((r) => !(r.to || '').trim() || this.doc.nations.some((x) => x.name === r.to.trim()));
+          if (rels.length && known.length !== rels.length) info('外交对象里有 ' + (rels.length - known.length) + ' 个还没在国家列表里建出来（也没关系，可能是暂未登场的势力）。', who);
+          const hostile = rels.filter((r) => r.kind === '战争' || r.kind === '敌对').length;
+          const allies = rels.filter((r) => r.kind === '盟友').length;
+          if (hostile && !allies && rels.length) info('周围全是敌人或对手，没有一个盟友——想想它靠什么撑到现在。', who);
+
+          const r = n.radar || {};
+          const low = NATION_RADAR.filter((d) => (Number(r[d]) || 0) <= 3);
+          if (low.length === NATION_RADAR.length) info('实力雷达还没动过（全是 5 或 0 附近），先凭感觉打几个分。', who);
+          else if ((Number(r['民心']) || 0) <= 3 && !(n.tension || '').trim()) warn('民心很低，却没写原因——低民心一定要有个说法。', who);
+          else if (low.length >= 4) info('四项及以上都很低（' + low.join('、') + '）——这么弱的势力为什么还没被吞并？', who);
+          else ok('实力有长有短，没有明显说不通的地方。', who);
+        });
+
+        this.doc.cities.forEach((c) => {
+          const who = c.name || '未命名城市';
+          const miss = [];
+          if (!(c.name || '').trim()) miss.push('城名');
+          if (!(c.tension || '').trim()) miss.push('一句话核心矛盾');
+          if (!(c.impression || '').trim()) miss.push('第一印象');
+          if (!(c.position || '').trim()) miss.push('位置与交通');
+          if (miss.length) warn('还没写：' + miss.join('、') + '。', who);
+          else ok('这座城市有位置、有味道、有矛盾，立住了。', who);
+
+          if (!c.nationId) info('不属于任何国家（独立城邦 / 自由市）——想想周边国家为什么允许它独立。', who);
+          else if (!nationIds.has(c.nationId)) warn('归属的国家已经不存在了，重新选一下。', who);
+          const rg = (c.region || '').trim(), ar = (c.area || '').trim();
+          if (c.nationId && ar && !rg) info('填了所在区「' + ar + '」却没填所在域——区要挂在域下面，先补上域。', who);
+          else if (c.nationId && !rg) info('没填所在域——同步后它会直接放在「地图」下面，不在任何域里。', who);
+          else if (c.nationId && rg && !ar) info('在「' + rg + '」里还没填所在区——同步后会直接放在域下面。', who);
+
+          const spots = c.spots || [];
+          if (!spots.length) info('还没有关键地点——至少写一个「主角一定会去的地方」。', who);
+          else if (spots.some((s) => !(s.name || '').trim())) warn('关键地点里有没写名字的。', who);
+          else ok('关键地点 ' + spots.length + ' 个：' + spots.map((s) => s.name).join('、') + '。', who);
+          if (spots.length && spots.every((s) => (s.kind === '商业' || s.kind === '行政'))) info('地点全是商业或行政——故事还需要信仰、地下、娱乐或军事场所。', who);
+
+          const hz = c.hazards || [];
+          if (hz.length && (c.wall === '无城墙' || c.wall === '木栅栏')) info('有危险（' + hz.join('、') + '），城墙却只是「' + c.wall + '」——要么有人保护，要么这就是它的痛点。', who);
+          const rc = c.radar || {};
+          const lowc = CITY_RADAR.filter((d) => (Number(rc[d]) || 0) <= 3);
+          if ((Number(rc['防御']) || 0) >= 7 && (Number(rc['治安']) || 0) <= 3) info('城墙很硬，治安却很糟——里面出了什么事？', who);
+          if (lowc.length >= 4) info('四项及以上都很低（' + lowc.join('、') + '）——这么虚的城，靠什么没被吞掉？', who);
+        });
+
+        // 把 warn 提到最前，其次是 info，最后 ok
+        const order = { warn: 0, info: 1, ok: 2 };
+        out.sort((a, b) => order[a.level] - order[b.level]);
+        return out;
+      }
+    },
+    methods: {
+      citiesOf(nid) { return this.doc.cities.filter((c) => c.nationId === nid); },
+      // 版图用：按 域 › 区 把城市分组；没填域的归到「未划入域」放最后
+      atlasTree(nid) {
+        const out = [];
+        this.citiesOf(nid).forEach((c) => {
+          const r = (c.region || '').trim() || '未划入域';
+          const a = (c.area || '').trim();
+          let g = out.find((x) => x.region === r);
+          if (!g) { g = { region: r, areas: [] }; out.push(g); }
+          let ar = g.areas.find((x) => x.area === a);
+          if (!ar) { ar = { area: a, cities: [] }; g.areas.push(ar); }
+          ar.cities.push(c);
+        });
+        out.sort((x, y) => (x.region === '未划入域' ? 1 : 0) - (y.region === '未划入域' ? 1 : 0));
+        return out;
+      },
+      onPick() {},
+      // 某个域里「别的城市」用到的区；用来判断换域后原来的区还合不合用
+      areasIn(region) {
+        const cur = this.current || {}; const r = (region || '').trim(); const s = new Set();
+        if (!r) return [];
+        this.citiesOf(cur.nationId || '').forEach((c) => {
+          if (cur.id && c.id === cur.id) return;
+          const v = (c.area || '').trim();
+          if (v && (c.region || '').trim() === r) s.add(v);
+        });
+        return [...s];
+      },
+      // 所在域：选已有的 / 不划入 / 新建（选到「新建」时把下拉还原，换成输入框）
+      onRegionPick(e) {
+        const v = e.target.value;
+        if (v === '__new__') {
+          this.prevRegion = this.current.region || '';
+          e.target.value = this.prevRegion;
+          this.newRegionText = '';
+          this.newRegion = true;
+          this.$nextTick(() => { if (this.$refs.newRegionInput) this.$refs.newRegionInput.focus(); });
+          return;
+        }
+        this.current.region = v;
+        this.dropStaleArea(v);
+      },
+      // 换了域以后，原来填的区如果在新域里没有别的城市在用，就清掉，免得张冠李戴
+      dropStaleArea(region) {
+        const a = (this.current.area || '').trim();
+        if (a && this.areasIn(region).indexOf(a) < 0) this.current.area = '';
+      },
+      confirmNewRegion() {
+        const v = this.newRegionText.trim();
+        if (!v) { this.cancelNewRegion(); return; }
+        this.current.region = v;
+        this.newRegion = false;
+        this.newRegionText = '';
+        this.dropStaleArea(v);
+      },
+      cancelNewRegion() {
+        this.newRegion = false; this.newRegionText = '';
+        this.current.region = this.prevRegion || '';
+      },
+      onAreaPick(e) {
+        const v = e.target.value;
+        if (v === '__new__') {
+          this.prevArea = this.current.area || '';
+          e.target.value = this.prevArea;
+          this.newAreaText = '';
+          this.newArea = true;
+          this.$nextTick(() => { if (this.$refs.newAreaInput) this.$refs.newAreaInput.focus(); });
+          return;
+        }
+        this.current.area = v;
+      },
+      confirmNewArea() {
+        const v = this.newAreaText.trim();
+        if (!v) { this.cancelNewArea(); return; }
+        if (!(this.current.region || '').trim()) { this.cancelNewArea(); return; }
+        this.current.area = v;
+        this.newArea = false;
+        this.newAreaText = '';
+      },
+      cancelNewArea() {
+        this.newArea = false; this.newAreaText = '';
+        this.current.area = this.prevArea || '';
+      },
+      newItem() {
+        if (this.tab === 'city') {
+          const c = { id: uid(), name: '', nationId: this.doc.nations.length ? this.doc.nations[0].id : '', region: '', area: '', kind: '其他', pop: '', terrain: '平原', wall: '无城墙', gates: 0, position: '', impression: '', free: '', tension: '', hazards: [], districts: [], spots: [], radar: {} };
+          normRadar(c.radar, CITY_RADAR); CITY_RADAR.forEach((d) => { c.radar[d] = 5; });
+          this.doc.cities.push(c); this.doc.currentCity = c.id;
+        } else {
+          const n = { id: uid(), icon: '🏛️', name: '', gov: '王国', capital: '', pop: '', races: '', religion: '', logline: '', free: '', tension: '', resources: '', army: '', history: '', relations: [], radar: {} };
+          NATION_RADAR.forEach((d) => { n.radar[d] = 5; });
+          this.doc.nations.push(n); this.doc.currentNation = n.id;
+        }
+        this.dirty = true;
+      },
+      renameItem() {
+        const it = this.current; if (!it) return;
+        const v = prompt('改名为：', it.name || '');
+        if (v === null) return;
+        it.name = v.trim();
+      },
+      delItem() {
+        const it = this.current; if (!it) return;
+        if (!confirm('删除「' + (it.name || '未命名') + '」？这一条会从保存的数据里消失。')) return;
+        if (this.tab === 'city') {
+          this.doc.cities = this.doc.cities.filter((x) => x.id !== it.id);
+          this.doc.currentCity = this.doc.cities.length ? this.doc.cities[0].id : '';
+        } else {
+          this.doc.nations = this.doc.nations.filter((x) => x.id !== it.id);
+          this.doc.currentNation = this.doc.nations.length ? this.doc.nations[0].id : '';
+          this.doc.cities.forEach((c) => { if (c.nationId === it.id) c.nationId = ''; });
+        }
+        this.dirty = true;
+      },
+      addRelation() {
+        if (!this.current) return;
+        if (!Array.isArray(this.current.relations)) this.current.relations = [];
+        this.current.relations.push({ to: '', kind: '贸易', note: '' });
+      },
+      addHazard() {
+        if (!this.current) return;
+        const v = this.hInput.trim(); if (!v) return;
+        if (!Array.isArray(this.current.hazards)) this.current.hazards = [];
+        this.current.hazards.push(v); this.hInput = '';
+      },
+      openNation(id) { this.tab = 'nation'; this.doc.currentNation = id; },
+      openCity(id) { this.tab = 'city'; this.doc.currentCity = id; },
+      loadExamples() {
+        if (this.dirty || this.doc.nations.length || this.doc.cities.length) {
+          if (!confirm('载入示例会替换掉现在的内容（没保存的也会丢），确定吗？')) return;
+        }
+        const ex = EXAMPLES();
+        ex.nations.forEach((n) => normRadar(n.radar, NATION_RADAR));
+        ex.cities.forEach((c) => normRadar(c.radar, CITY_RADAR));
+        this.doc = normDoc(ex);
+        this.doc.currentNation = this.doc.nations[0].id;
+        this.doc.currentCity = this.doc.cities[0].id;
+        this.dirty = true;
+      },
+      async load() {
+        this.ready = false;
+        try {
+          const r = await fetch(API); const j = await r.json();
+          if (j && j.success) {
+            this.doc = normDoc(j);
+            if (!this.doc.nations.some((n) => n.id === this.doc.currentNation)) this.doc.currentNation = this.doc.nations.length ? this.doc.nations[0].id : '';
+            if (!this.doc.cities.some((c) => c.id === this.doc.currentCity)) this.doc.currentCity = this.doc.cities.length ? this.doc.cities[0].id : '';
+          }
+        } catch (e) { /* 后端没起时保持空 */ }
+        // 等这次赋值触发的 watch 跑完，再允许记「未保存」，否则刚打开就显示有改动
+        await this.$nextTick();
+        this.dirty = false;
+        await this.$nextTick();
+        this.ready = true;
+        this.dirty = false;
+      },
+      async save() {
+        try {
+          const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(this.doc) });
+          const j = await r.json();
+          if (j && j.success) {
+            this.dirty = false;
+            const s = j.synced;
+            if (s && typeof s.count === 'number') alert('已保存 ✅\n已同步 ' + s.count + ' 篇文档到「世界观写作」（国家 › 地图 › 域 › 区 › 城市，另有 法律 等目录）📄');
+            else alert('已保存 ✅\n（文档同步没成功：' + ((s && s.error) || '未知原因') + '，可以点「📤 同步到世界观写作」再试一次）');
+          }
+          else alert('保存失败：' + ((j && j.error) || '未知原因'));
+        } catch (e) { alert('保存失败：' + e.message); }
+      },
+      async syncDocs() {
+        try {
+          const r = await fetch(API + '/sync', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+          const j = await r.json();
+          if (j && j.success) alert('已同步 ' + j.count + ' 篇到「世界观写作」📄\n位置：国家名 › 地图 › 域 › 区 › 城市（地图总览 · 每座城市一个小目录：概况 / 街区 / 关键地点；没填域或区就跳过那一层）');
+          else alert('同步失败：' + ((j && j.error) || '未知原因'));
+        } catch (e) { alert('同步失败：' + e.message); }
+      }
+    },
+    mounted() {
+      this.load();
+      const m = String(location.search || '').match(/[?&]tab=(nation|city|atlas|check)/);
+      if (m) this.tab = m[1];
+      if (/[?&]example=1/.test(location.search)) {
+        const ex = EXAMPLES();
+        ex.nations.forEach((n) => normRadar(n.radar, NATION_RADAR));
+        ex.cities.forEach((c) => normRadar(c.radar, CITY_RADAR));
+        this.doc = normDoc(ex);
+        this.doc.currentNation = this.doc.nations[0].id;
+        this.doc.currentCity = this.doc.cities[0].id;
+        this.ready = true;
+        this.dirty = true;
+      }
+    }
+  }).mount('#app');
+})();
+</script>
+</body>
+</html>

@@ -98,7 +98,7 @@
         <div>
           <h2>🌍 世界观结构树</h2>
           <p>
-            结构与物理目录自动保持一致 —— <b style="color:#8ab4d8">增删文件请去「文章编辑」</b>，这里只能改图标：
+            结构与物理目录自动保持一致 —— <b style="color:#8ab4d8">增删文件请去「世界观写作」</b>，这里只能改图标：
             <b style="color:#d29922">💡 提示：点击图标可选择图标</b>
             <span class="sync-time" v-if="lastSync">· 已同步 {{ lastSync }}</span>
           </p>
@@ -112,7 +112,7 @@
       </div>
 
       <div v-if="treeData.length === 0" style="text-align:center; padding: 50px; color:#666;">
-        还没有任何分类。请到「文章编辑」里新建文件夹，这里会自动同步过来。
+        还没有任何分类。请到「世界观写作」里新建文件夹，这里会自动同步过来。
       </div>
 
       <tree-node
@@ -174,7 +174,7 @@
                 :parent-path="parentPath ? parentPath + '/' + node.name : node.name"
               ></tree-node>
             </div>
-            <div v-else class="empty-tip">（空分类，去「文章编辑」里加文件）</div>
+            <div v-else class="empty-tip">（空分类，去「世界观写作」里加文件）</div>
           </div>
         </div>
 

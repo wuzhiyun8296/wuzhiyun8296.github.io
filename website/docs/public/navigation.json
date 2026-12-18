@@ -169,7 +169,7 @@
   },
   {
     "id": "article",
-    "title": "文章编辑",
+    "title": "世界观写作",
     "icon": "📝",
     "desc": "自定义",
     "link": "/article",
@@ -360,5 +360,16 @@
     "autoRegistered": true,
     "scope": "admin",
     "group": "write"
+  },
+  {
+    "id": "geo",
+    "title": "城国设计台",
+    "icon": "🏛️",
+    "link": "/geo",
+    "isSystem": true,
+    "scope": "admin",
+    "group": "write",
+    "hideBackend": false,
+    "hideFrontend": true
   }
 ]

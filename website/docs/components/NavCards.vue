@@ -39,6 +39,14 @@
       </div>
     </a>
 
+    <a href="/geo" class="nav-card">
+      <div class="nav-icon">🏛️</div>
+      <div class="nav-content">
+        <h3>城市与国家</h3>
+        <p>国家名片、实力雷达、外交；城市街区、关键地点、危险与第一印象。可选页签看版图。</p>
+      </div>
+    </a>
+
 
 
       <div v-if="navList.length === 0" class="tip">目前没有任何导航数据。</div>

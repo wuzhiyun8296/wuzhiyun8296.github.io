@@ -1,17 +1,17 @@
 {
   "version": "20261206-190348",
-  "count": 71,
-  "totalBytes": 1480789,
+  "count": 73,
+  "totalBytes": 1582835,
   "files": [
     {
       "path": "admin.html",
-      "size": 77015,
-      "sha256": "0ec96f225762444f8908e66593c553c9d95fafc03864161f8f3128dd999c6205"
+      "size": 77018,
+      "sha256": "64e4fe9be0958cc2d4016195eafd623ef92a249f73fa66383912663121144e86"
     },
     {
       "path": "announcement.json",
-      "size": 192,
-      "sha256": "80e238612610ca9209ee5f0cab497da58c9530074d8e71a5dd113849b0839869"
+      "size": 151,
+      "sha256": "72e0370f067a3182078677814b845b941ff5ac07f2be4696df01556642c52d8f"
     },
     {
       "path": "icon3.ico",
@@ -55,8 +55,8 @@
     },
     {
       "path": "plugin/characters.html",
-      "size": 25920,
-      "sha256": "4a987d8c024c261f6f24e8d48dd3ce1c5be98de291b70e80311e8099cbda2f7b"
+      "size": 26435,
+      "sha256": "cad0960121d038086780ce9685ca1e6fa03637cc27050606a7993424501474da"
     },
     {
       "path": "plugin/dashboard.html",
@@ -82,6 +82,11 @@
       "path": "plugin/firewall.html",
       "size": 30992,
       "sha256": "6e7fbe28f95f8da288f9ee4aadd750f29ec72a3b4abeb83c0d47d5bff77380ed"
+    },
+    {
+      "path": "plugin/geo.html",
+      "size": 60756,
+      "sha256": "b143c2c777ea73c8c7d4349308b5f5b7cd14fbdfebc8071fc24ee10c787770c6"
     },
     {
       "path": "plugin/github.html",
@@ -160,8 +165,8 @@
     },
     {
       "path": "plugin/world-tree.html",
-      "size": 15452,
-      "sha256": "be1f4fbc6fab9a7390e83c99a2ba99c6a955286c268d90067141dca834507081"
+      "size": 15461,
+      "sha256": "1cebe4d796f71bd25f83785699c75877497bcebb975860337e6847301b321bd6"
     },
     {
       "path": "plugin/writer-preview.html",
@@ -180,8 +185,8 @@
     },
     {
       "path": "server.js",
-      "size": 251331,
-      "sha256": "550c88135fbe8df3ac52e2b0c255764450fc0b18c9b1caf355bacd1b0d336b20"
+      "size": 272796,
+      "sha256": "38ea971ea745f2012aa2b71b43ddaf0fc5da3b55790a492df76527cad14c78ce"
     },
     {
       "path": "start.bat",
@@ -201,12 +206,12 @@
     {
       "path": "version.json",
       "size": 167,
-      "sha256": "ccd105ab27b6e75a7cb45c48512e11f72cd06eac0d29a075daebdecf480efa15"
+      "sha256": "98e35bfdf4cb4cdc1c4d7c9f9a7e95deccaee9390781360f4746f0f4495a6ccb"
     },
     {
       "path": "website/.vitepress/config.mjs",
-      "size": 4299,
-      "sha256": "6df11eabb0cbd30ac4c49d24fbce6fe1a53827ef2369acecd8c1d018c5ad8dc4"
+      "size": 5144,
+      "sha256": "2ab4c516eeab0cc40ef87af08828138b97f31515aa5974c23b814308a33d5c0d"
     },
     {
       "path": "website/.vitepress/theme/Layout.vue",
@@ -250,8 +255,8 @@
     },
     {
       "path": "website/docs/components/NavCards.vue",
-      "size": 3829,
-      "sha256": "72e7913573af19902f6255e78e89e3e2da215590b4bb5b7e7a74b29d5d7510f1"
+      "size": 4129,
+      "sha256": "a59d3ac1381884d4cc60e2795d80f81bdb41049b2152a7ed5790ad4deaac094a"
     },
     {
       "path": "website/docs/components/TechBoard.vue",
@@ -294,6 +299,11 @@
       "sha256": "c497e49802db2a567b3ee38180d889a40a49580fdd160f408cc71833f60e9ad1"
     },
     {
+      "path": "website/docs/geo.md",
+      "size": 18194,
+      "sha256": "b6a12c85de67a1d316ebc3d75666d01b9a8a840dde27049a0b726675060ad4e9"
+    },
+    {
       "path": "website/docs/graph.md",
       "size": 3208,
       "sha256": "ead73718b0a1b0b23f89ddc1fb286fa5594e2370829e6a448b3356fd0ba87dde"
@@ -326,7 +336,7 @@
     {
       "path": "website/docs/public/site-notice.json",
       "size": 204,
-      "sha256": "9edf95a7cc6f556f998b537c3458b0ec1c6247228813ad81379976de83340420"
+      "sha256": "b43454f690c03417f1bb8a2b0d46b2c9549068d4ac39210eb9a19b0e9cdc959f"
     },
     {
       "path": "website/docs/rules-horror.md",

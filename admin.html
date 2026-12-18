@@ -1183,7 +1183,7 @@
         const currentTitle = computed(() => {
           if (currentTab.value === 'dashboard') return '仪表盘';
           const hit = (dynamicPlugins.value || []).find((p) => p.id === currentTab.value);
-          return hit ? hit.name : (currentTab.value === 'article' ? '文章编辑' : currentTab.value);
+          return hit ? hit.name : (currentTab.value === 'article' ? '世界观写作' : currentTab.value);
         });
         const tree = ref([]); const content = ref(''); const currentPath = ref(''); const selectedFolder = ref('');
 

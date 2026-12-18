@@ -27,3 +27,6 @@ server_log.txt
 .trash/
 .history/
 client_error.log
+
+# 🔒 私人插件：只在本机后台用，不推送、不随更新外发
+plugin/character-score.html
